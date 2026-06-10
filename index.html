@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ASCII/ART</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+/* ─── Base ─────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #141414;
+  --panel:     #1c1c1c;
+  --surface:   rgba(255,255,255,0.05);
+  --surface-h: rgba(255,255,255,0.08);
+  --surface-a: rgba(255,255,255,0.11);
+  --border:    rgba(255,255,255,0.09);
+  --border-h:  rgba(255,255,255,0.15);
+  --text-1:    rgba(255,255,255,0.92);
+  --text-2:    rgba(255,255,255,0.55);
+  --text-3:    rgba(255,255,255,0.32);
+  --accent:    #00ff88;
+  --accent-dim: rgba(0,255,136,0.15);
+  --r:         8px;
+  --row:       34px;
+  --font-ui:   system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Courier New', Courier, monospace;
+}
+
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text-1); font-family: var(--font-ui); font-size: 13px; -webkit-font-smoothing: antialiased; }
+
+/* ─── Layout ────────────────────────────────────────────────────────────── */
+.app { display: flex; flex-direction: column; height: 100vh; }
+.app-header { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 44px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.app-body { display: flex; flex: 1; overflow: hidden; }
+.sidebar { width: 320px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+.sidebar::-webkit-scrollbar { width: 0; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+.main-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 0 14px; height: 36px; border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 8px; }
+.output-wrap { flex: 1; overflow: auto; display: flex; align-items: flex-start; justify-content: flex-start; padding: 16px; position: relative; }
+.output-wrap::-webkit-scrollbar { width: 5px; height: 5px; }
+.output-wrap::-webkit-scrollbar-track { background: transparent; }
+.output-wrap::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+/* ─── ASCII / Canvas output ─────────────────────────────────────────────── */
+#ascii-out { font-family: var(--font-mono); white-space: pre; line-height: 1; letter-spacing: 0; font-size: 6px; color: var(--accent); display: block; }
+#canvas-out { display: none; image-rendering: pixelated; }
+#hidden-canvas { display: none; }
+
+/* ─── Effects overlays ──────────────────────────────────────────────────── */
+.effect-scanlines::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.18) 3px, rgba(0,0,0,0.18) 4px); pointer-events: none; z-index: 2; }
+.effect-crt::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.18) 3px, rgba(0,0,0,0.18) 4px); pointer-events: none; z-index: 2; border-radius: 4px; }
+.effect-crt { border-radius: 6px; }
+#ascii-out.glow-soft { text-shadow: 0 0 6px currentColor; }
+#ascii-out.glow-hard { text-shadow: 0 0 3px currentColor, 0 0 10px currentColor, 0 0 22px currentColor; }
+#ascii-out.glow-neon { text-shadow: 0 0 2px #fff, 0 0 8px currentColor, 0 0 18px currentColor, 0 0 40px currentColor; }
+@keyframes flicker { 0%,100%{opacity:1} 50%{opacity:0.96} 75%{opacity:0.98} 87%{opacity:0.93} }
+.effect-flicker #ascii-out { animation: flicker 4s infinite; }
+
+/* ─── Sidebar Sections ───────────────────────────────────────────────────── */
+.section { border-bottom: 1px solid var(--border); }
+.section-header { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; height: 34px; cursor: pointer; user-select: none; color: var(--text-2); font-weight: 600; font-size: 12px; letter-spacing: 0.03em; transition: color 0.12s; }
+.section-header:hover { color: var(--text-1); }
+.section-header svg { transition: transform 0.2s cubic-bezier(0.25,1,0.5,1); opacity: 0.5; }
+.section.open .section-header svg { transform: rotate(180deg); }
+.section-body { overflow: hidden; transition: height 0.22s cubic-bezier(0.25,1,0.5,1); }
+.section-inner { padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 4px; }
+
+/* ─── Control rows ───────────────────────────────────────────────────────── */
+.ctrl-row { display: flex; align-items: center; height: var(--row); gap: 8px; border-radius: var(--r); padding: 0 6px; transition: background 0.12s; }
+.ctrl-row:hover { background: var(--surface); }
+.ctrl-label { flex: 0 0 auto; color: var(--text-2); font-size: 12.5px; font-weight: 500; min-width: 72px; white-space: nowrap; }
+.ctrl-right { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.ctrl-value { color: var(--text-1); font-size: 12px; font-family: var(--font-mono); min-width: 28px; text-align: right; }
+
+/* ─── Segmented control ──────────────────────────────────────────────────── */
+.seg { display: flex; background: var(--surface); border-radius: calc(var(--r) - 1px); padding: 2px; gap: 1px; position: relative; }
+.seg-opt { flex: 1; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 500; color: var(--text-2); cursor: pointer; border-radius: 6px; transition: color 0.15s; position: relative; z-index: 1; white-space: nowrap; padding: 0 6px; }
+.seg-opt:hover { color: var(--text-1); }
+.seg-opt.active { color: var(--text-1); }
+.seg-pill { position: absolute; top: 2px; bottom: 2px; border-radius: 6px; background: rgba(255,255,255,0.12); transition: left 0.18s cubic-bezier(0.25,1,0.5,1), width 0.18s cubic-bezier(0.25,1,0.5,1); pointer-events: none; }
+
+/* ─── Custom slider ──────────────────────────────────────────────────────── */
+.dial-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; outline: none; }
+.dial-slider::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: rgba(255,255,255,0.12); }
+.dial-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 3px; height: 16px; border-radius: 2px; background: var(--text-1); margin-top: -6.5px; transition: background 0.12s; }
+.dial-slider::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(255,255,255,0.12); border: none; }
+.dial-slider::-moz-range-thumb { width: 3px; height: 16px; border-radius: 2px; background: var(--text-1); border: none; }
+.dial-slider::-webkit-slider-thumb:hover { background: var(--accent); }
+
+/* ─── Select ─────────────────────────────────────────────────────────────── */
+.dial-select { -webkit-appearance: none; appearance: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); color: var(--text-1); font-family: var(--font-ui); font-size: 12px; padding: 0 10px; height: 26px; cursor: pointer; outline: none; transition: border-color 0.12s, background 0.12s; width: 100%; }
+.dial-select:hover { border-color: var(--border-h); background: var(--surface-h); }
+.dial-select option { background: #222; }
+
+/* ─── Text input ─────────────────────────────────────────────────────────── */
+.dial-input { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); color: var(--text-1); font-family: var(--font-mono); font-size: 12px; padding: 0 10px; height: 26px; outline: none; transition: border-color 0.15s; width: 100%; }
+.dial-input:focus { border-color: rgba(0,255,136,0.4); }
+.dial-input::placeholder { color: var(--text-3); }
+
+/* ─── Toggle ─────────────────────────────────────────────────────────────── */
+.dial-toggle { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+.dial-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.dial-toggle-track { position: absolute; inset: 0; border-radius: 10px; background: rgba(255,255,255,0.1); transition: background 0.2s; cursor: pointer; }
+.dial-toggle input:checked + .dial-toggle-track { background: var(--accent); }
+.dial-toggle-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.18s cubic-bezier(0.25,1,0.5,1); }
+.dial-toggle input:checked + .dial-toggle-track::after { transform: translateX(16px); }
+
+/* ─── Color swatches ─────────────────────────────────────────────────────── */
+.color-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.color-swatch { width: 100%; aspect-ratio: 1; border-radius: 5px; cursor: pointer; border: 2px solid transparent; transition: transform 0.1s, border-color 0.15s; }
+.color-swatch:hover { transform: scale(1.1); }
+.color-swatch.active { border-color: rgba(255,255,255,0.6); }
+
+/* ─── Pill buttons ───────────────────────────────────────────────────────── */
+.pill-btn { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border); color: var(--text-2); font-size: 11.5px; font-weight: 500; cursor: pointer; background: transparent; transition: background 0.12s, border-color 0.12s, color 0.12s; white-space: nowrap; font-family: var(--font-ui); }
+.pill-btn:hover { background: var(--surface-h); border-color: var(--border-h); color: var(--text-1); }
+
+/* ─── Export buttons ─────────────────────────────────────────────────────── */
+.export-btn { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--row); padding: 0 10px; border-radius: var(--r); border: 1px solid var(--border); color: var(--text-2); font-size: 12.5px; font-weight: 500; cursor: pointer; background: transparent; transition: background 0.12s, border-color 0.12s, color 0.12s; font-family: var(--font-ui); }
+.export-btn:hover { background: var(--surface-h); border-color: var(--border-h); color: var(--text-1); }
+.export-btn .ext { margin-left: auto; font-size: 10px; color: var(--text-3); font-family: var(--font-mono); text-transform: uppercase; }
+
+/* ─── Drop zone ──────────────────────────────────────────────────────────── */
+.drop-zone { border: 1.5px dashed var(--border); border-radius: 10px; cursor: pointer; transition: border-color 0.15s, background 0.15s; position: relative; overflow: hidden; }
+.drop-zone.empty { padding: 20px 14px; text-align: center; }
+.drop-zone:hover, .drop-zone.over { border-color: rgba(0,255,136,0.45); background: rgba(0,255,136,0.04); }
+.drop-zone.loaded { border-style: solid; border-color: var(--border); cursor: default; }
+.drop-zone.loaded:hover { border-color: var(--border-h); background: transparent; }
+
+/* ─── Image preview & crop minimap ──────────────────────────────────────── */
+#preview-container { position: relative; line-height: 0; }
+#preview-canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
+#preview-canvas.crop-draggable { cursor: grab; }
+#preview-canvas.crop-draggable:active { cursor: grabbing; }
+#preview-footer { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px 8px; }
+#preview-filename { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+#reset-btn { display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 5px; border: 1px solid var(--border); background: transparent; color: var(--text-3); font-size: 11px; font-family: var(--font-ui); cursor: pointer; flex-shrink: 0; transition: background 0.12s, border-color 0.12s, color 0.12s; }
+#reset-btn:hover { background: rgba(220,60,60,0.15); border-color: rgba(220,60,60,0.4); color: rgba(255,120,120,0.9); }
+
+/* ─── Gif progress ───────────────────────────────────────────────────────── */
+.gif-bar-wrap { padding: 0 6px 8px; }
+.gif-bar-track { height: 2px; background: var(--surface); border-radius: 1px; overflow: hidden; }
+.gif-bar-fill { height: 100%; background: var(--accent); border-radius: 1px; transition: width 0.1s linear; }
+
+/* ─── Placeholder ───────────────────────────────────────────────────────── */
+#placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; pointer-events: none; }
+#placeholder .big-char { font-family: var(--font-mono); font-size: 72px; opacity: 0.06; line-height: 1; }
+#placeholder .hint { font-size: 11px; color: var(--text-3); letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ─── Header ─────────────────────────────────────────────────────────────── */
+.logo { font-family: var(--font-mono); font-weight: 700; font-size: 14px; letter-spacing: 0.15em; color: var(--accent); }
+.logo span { color: var(--text-3); }
+.traffic { display: flex; gap: 5px; }
+.traffic div { width: 11px; height: 11px; border-radius: 50%; }
+.info-text { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); }
+.tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* ─── Anim indicator ─────────────────────────────────────────────────────── */
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+.anim-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: blink 1.2s infinite; display: inline-block; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="logo">ASCII<span>/</span>ART</span>
+      <span class="tag" style="background:rgba(0,255,136,0.1);color:var(--accent)">v2</span>
+    </div>
+    <div class="traffic">
+      <div style="background:#ff5f57"></div>
+      <div style="background:#febc2e"></div>
+      <div style="background:#28c840"></div>
+    </div>
+  </header>
+
+  <div class="app-body">
+
+    <!-- ───────────────── SIDEBAR ───────────────── -->
+    <aside class="sidebar">
+
+      <!-- 1. SOURCE -->
+      <div class="section open" data-section="source">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>Source</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="section-inner" style="padding-top:4px">
+
+            <!-- Drop zone: empty state -->
+            <div class="drop-zone empty" id="drop-zone">
+              <input id="file-input" type="file" accept="image/*" style="display:none" />
+              <div id="drop-empty">
+                <div style="font-size:22px;margin-bottom:6px;opacity:0.4">⊕</div>
+                <div style="color:var(--text-2);font-size:12px">Drop image here</div>
+                <div style="color:var(--text-3);font-size:11px;margin-top:3px">or click to browse</div>
+                <div style="color:var(--text-3);font-size:10.5px;margin-top:2px;opacity:0.5">JPEG · PNG · SVG · GIF · WEBP</div>
+              </div>
+
+              <!-- Drop zone: loaded state -->
+              <div id="drop-loaded" style="display:none">
+                <div id="preview-container">
+                  <canvas id="preview-canvas"></canvas>
+                </div>
+                <div id="preview-footer">
+                  <span id="preview-filename">—</span>
+                  <button id="reset-btn">
+                    <svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1 1l7 7M8 1L1 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    Reset
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. RENDER MODE -->
+      <div class="section open" data-section="mode">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>Render Mode</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="section-inner">
+            <div class="ctrl-row" style="height:auto;padding:4px 6px">
+              <div class="seg" id="mode-seg" style="width:100%">
+                <div class="seg-pill" id="mode-pill"></div>
+                <div class="seg-opt active" data-val="ascii">ASCII</div>
+                <div class="seg-opt" data-val="pixel">Pixel Grid</div>
+                <div class="seg-opt" data-val="braille">Braille</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. CHARACTER -->
+      <div class="section open" data-section="chars">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>Characters</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="section-inner">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Ramp</span>
+              <div class="ctrl-right">
+                <select class="dial-select" id="char-set">
+                  <option value="standard">Standard</option>
+                  <option value="dense">Dense</option>
+                  <option value="blocks">Blocks ░▒▓</option>
+                  <option value="minimal">Minimal . : ;</option>
+                  <option value="braille">Braille ⠁⠿</option>
+                  <option value="symbols">Symbols +-=×÷</option>
+                  <option value="custom">Custom…</option>
+                </select>
+              </div>
+            </div>
+            <div class="ctrl-row" id="custom-row" style="display:none">
+              <span class="ctrl-label">Chars</span>
+              <div class="ctrl-right">
+                <input class="dial-input" id="custom-chars" placeholder="dark → light" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. CANVAS -->
+      <div class="section open" data-section="canvas">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>Canvas</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="section-inner">
+
+            <div class="ctrl-row">
+              <span class="ctrl-label">Ratio</span>
+              <div class="ctrl-right">
+                <div class="seg" id="ratio-seg" style="width:100%">
+                  <div class="seg-pill" id="ratio-pill"></div>
+                  <div class="seg-opt active" data-val="original">Auto</div>
+                  <div class="seg-opt" data-val="1:1">1:1</div>
+                  <div class="seg-opt" data-val="16:9">16:9</div>
+                  <div class="seg-opt" data-val="4:3">4:3</div>
+                  <div class="seg-opt" data-val="9:16">9:16</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ctrl-row">
+              <span class="ctrl-label">Columns</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="res-slider" min="20" max="220" value="80" style="flex:1" />
+                <span class="ctrl-value" id="res-val">80</span>
+              </div>
+            </div>
+
+            <div class="ctrl-row">
+              <span class="ctrl-label">Font size</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="font-slider" min="3" max="18" value="6" style="flex:1" />
+                <span class="ctrl-value" id="font-val">6px</span>
+              </div>
+            </div>
+
+            <div class="ctrl-row" id="cell-size-row" style="display:none">
+              <span class="ctrl-label">Cell size</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="cell-slider" min="4" max="32" value="10" style="flex:1" />
+                <span class="ctrl-value" id="cell-val">10px</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. TONE -->
+      <div class="section open" data-section="tone">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>Tone</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="section-inner">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Contrast</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="contrast-slider" min="3" max="40" value="11" style="flex:1" />
+                <span class="ctrl-value" id="contrast-val">1.1</span>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Brightness</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="bright-slider" min="-80" max="80" value="0" style="flex:1" />
+                <span class="ctrl-value" id="bright-val">0</span>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Invert</span>
+              <div class="ctrl-right">
+                <label class="dial-toggle"><input type="checkbox" id="invert-toggle" /><span class="dial-toggle-track"></span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. COLOR -->
+      <div class="section open" data-section="color">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>Color</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="section-inner">
+            <div class="ctrl-row" style="height:auto;padding:4px 6px">
+              <div class="color-grid" style="width:100%">
+                <div class="color-swatch active" data-color="#00ff88" style="background:#00ff88" title="Phosphor Green"></div>
+                <div class="color-swatch" data-color="#ffb347" style="background:#ffb347" title="Amber"></div>
+                <div class="color-swatch" data-color="#e0e0e0" style="background:#e0e0e0" title="White"></div>
+                <div class="color-swatch" data-color="#4fc3f7" style="background:#4fc3f7" title="Cyan"></div>
+                <div class="color-swatch" data-color="#cf6679" style="background:#cf6679" title="Red"></div>
+                <div class="color-swatch" data-color="#b47cf4" style="background:#b47cf4" title="Purple"></div>
+                <div class="color-swatch" data-color="#ffd700" style="background:#ffd700" title="Gold"></div>
+                <div class="color-swatch" data-color="original" style="background:linear-gradient(135deg,#ff5f57,#febc2e,#28c840,#4fc3f7,#b47cf4)" title="Original Color"></div>
+                <div class="color-swatch" data-color="thermal" style="background:linear-gradient(135deg,#000080,#0f9b8e,#f5c518,#ff4500)" title="Thermal"></div>
+                <div class="color-swatch" data-color="custom-color" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);border-radius:50%" title="Custom…"></div>
+              </div>
+            </div>
+            <div class="ctrl-row" id="custom-color-row" style="display:none">
+              <span class="ctrl-label">Hex</span>
+              <div class="ctrl-right">
+                <input type="color" id="custom-color-input" value="#ff6600" style="width:26px;height:26px;border:none;background:transparent;cursor:pointer;border-radius:4px" />
+                <input class="dial-input" id="custom-color-hex" value="#ff6600" style="width:80px" placeholder="#rrggbb" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. EFFECTS -->
+      <div class="section open" data-section="effects">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>Effects</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="section-inner">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Glow</span>
+              <div class="ctrl-right">
+                <div class="seg" id="glow-seg" style="width:100%">
+                  <div class="seg-pill" id="glow-pill"></div>
+                  <div class="seg-opt active" data-val="none">Off</div>
+                  <div class="seg-opt" data-val="soft">Soft</div>
+                  <div class="seg-opt" data-val="hard">Hard</div>
+                  <div class="seg-opt" data-val="neon">Neon</div>
+                </div>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Overlay</span>
+              <div class="ctrl-right">
+                <div class="seg" id="overlay-seg" style="width:100%">
+                  <div class="seg-pill" id="overlay-pill"></div>
+                  <div class="seg-opt active" data-val="none">Off</div>
+                  <div class="seg-opt" data-val="scanlines">Scan</div>
+                  <div class="seg-opt" data-val="crt">CRT</div>
+                  <div class="seg-opt" data-val="flicker">Flicker</div>
+                </div>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Dither</span>
+              <div class="ctrl-right">
+                <label class="dial-toggle"><input type="checkbox" id="dither-toggle" /><span class="dial-toggle-track"></span></label>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Edge boost</span>
+              <div class="ctrl-right">
+                <label class="dial-toggle"><input type="checkbox" id="edge-toggle" /><span class="dial-toggle-track"></span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. ANIMATION -->
+      <div class="section" data-section="anim">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>Animation</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="section-inner">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Live anim</span>
+              <div class="ctrl-right">
+                <label class="dial-toggle"><input type="checkbox" id="anim-toggle" /><span class="dial-toggle-track"></span></label>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Style</span>
+              <div class="ctrl-right">
+                <select class="dial-select" id="anim-style">
+                  <option value="wave">Wave</option>
+                  <option value="pulse">Pulse</option>
+                  <option value="rain">Matrix Rain</option>
+                  <option value="breathe">Breathe</option>
+                  <option value="char-cycle">Char Cycle</option>
+                </select>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Speed</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="anim-speed" min="30" max="300" value="100" style="flex:1" />
+                <span class="ctrl-value" id="anim-speed-val">100ms</span>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">GIF frames</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="frames-slider" min="4" max="60" value="24" style="flex:1" />
+                <span class="ctrl-value" id="frames-val">24</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9. EXPORT -->
+      <div class="section open" data-section="export">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>Export</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="section-inner">
+            <button class="export-btn" id="export-txt">
+              <svg width="13" height="13" fill="none" viewBox="0 0 13 13"><path d="M2 2h6l3 3v6H2V2z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M8 2v3h3" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M4 7h5M4 9h3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+              Plain text <span class="ext">.txt</span>
+            </button>
+            <button class="export-btn" id="export-png">
+              <svg width="13" height="13" fill="none" viewBox="0 0 13 13"><rect x="1.5" y="1.5" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.1"/><circle cx="4.5" cy="4.5" r="1" fill="currentColor"/><path d="M1.5 8.5l3-3 2 2 2-2.5 2.5 3.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Image <span class="ext">.png</span>
+            </button>
+            <button class="export-btn" id="export-gif">
+              <svg width="13" height="13" fill="none" viewBox="0 0 13 13"><path d="M6.5 1.5v10M3 5l3.5-3.5L10 5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5 11h10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+              Animated GIF <span class="ext">.gif</span>
+            </button>
+            <div id="gif-wrap" style="display:none" class="gif-bar-wrap">
+              <div style="font-size:11px;color:var(--text-3);margin-bottom:5px" id="gif-status">Building…</div>
+              <div class="gif-bar-track"><div class="gif-bar-fill" id="gif-bar" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:20px;flex-shrink:0"></div>
+    </aside>
+
+    <!-- ───────────────── MAIN ───────────────── -->
+    <main class="main">
+      <div class="main-toolbar">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="info-text" id="out-info">No image loaded</span>
+          <span id="anim-indicator" style="display:none"><span class="anim-dot"></span></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;color:var(--text-3);font-size:12px">
+            <input type="checkbox" id="live-check" checked style="accent-color:var(--accent);width:12px;height:12px" />
+            Live
+          </label>
+          <button class="pill-btn" id="render-btn">▶ Render</button>
+        </div>
+      </div>
+
+      <div class="output-wrap" id="output-wrap">
+        <div id="placeholder">
+          <div class="big-char">@</div>
+          <div class="hint">Upload an image to begin</div>
+        </div>
+        <pre id="ascii-out"></pre>
+        <canvas id="canvas-out"></canvas>
+      </div>
+    </main>
+
+  </div>
+</div>
+
+<canvas id="hidden-canvas" style="display:none"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
+<script>
+(() => {
+'use strict';
+
+// ── CHAR SETS ────────────────────────────────────────────────────────────────
+const SETS = {
+  standard: ' ·~+xXo0#%$@',
+  dense:    " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
+  blocks:   ' ░▒▓█',
+  minimal:  ' .,:;|()[]',
+  braille:  ' ⠁⠃⠇⠏⠟⠿⣿',
+  symbols:  ' +-=~×÷±∞≈',
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let img = null;
+let renderMode = 'ascii';
+let aspectRatio = 'original';
+let colorMode = '#00ff88';
+let cropOffsetX = 0.5;  // 0 = left/top, 1 = right/bottom
+let cropOffsetY = 0.5;
+let animRunning = false;
+let animRaf = null;
+let animTick = 0;
+let asciiLines = [];
+let gifWorkerUrl = null; // cached blob URL for GIF worker
+
+// Measure actual rendered char aspect (height/width) so 1:1 is truly square.
+// Returns height/width. Courier New ~6px → ~1.67. We re-measure when font changes.
+let CHAR_ASPECT = 1.8; // fallback
+function measureCharAspect() {
+  const fs = parseInt(fontSlider.value) || 6;
+  const mc = document.createElement('canvas').getContext('2d');
+  mc.font = `${fs}px 'Courier New', monospace`;
+  const w = mc.measureText('W').width || 1;
+  CHAR_ASPECT = fs / w; // line-height 1 means cell height = font-size
+}
+
+// Minimap drag
+let isDragging = false;
+let dragStart = { x: 0, y: 0 };
+let dragStartCropX = 0.5;
+let dragStartCropY = 0.5;
+
+// ── DOM ───────────────────────────────────────────────────────────────────────
+const dropZone       = document.getElementById('drop-zone');
+const fileInput      = document.getElementById('file-input');
+const dropEmpty      = document.getElementById('drop-empty');
+const dropLoaded     = document.getElementById('drop-loaded');
+const previewCanvas  = document.getElementById('preview-canvas');
+const previewCtx     = previewCanvas.getContext('2d');
+const previewFilename= document.getElementById('preview-filename');
+const resetBtn       = document.getElementById('reset-btn');
+const charSetSel     = document.getElementById('char-set');
+const customRow      = document.getElementById('custom-row');
+const customChars    = document.getElementById('custom-chars');
+const resSlider      = document.getElementById('res-slider');
+const resVal         = document.getElementById('res-val');
+const fontSlider     = document.getElementById('font-slider');
+const fontVal        = document.getElementById('font-val');
+const cellSlider     = document.getElementById('cell-slider');
+const cellVal        = document.getElementById('cell-val');
+const contSlider     = document.getElementById('contrast-slider');
+const contVal        = document.getElementById('contrast-val');
+const brightSlider   = document.getElementById('bright-slider');
+const brightVal      = document.getElementById('bright-val');
+const invertTog      = document.getElementById('invert-toggle');
+const ditherTog      = document.getElementById('dither-toggle');
+const edgeTog        = document.getElementById('edge-toggle');
+const animToggle     = document.getElementById('anim-toggle');
+const animStyle      = document.getElementById('anim-style');
+const animSpeedSl    = document.getElementById('anim-speed');
+const animSpeedVal   = document.getElementById('anim-speed-val');
+const framesSlider   = document.getElementById('frames-slider');
+const framesVal      = document.getElementById('frames-val');
+const liveCheck      = document.getElementById('live-check');
+const renderBtn      = document.getElementById('render-btn');
+const outInfo        = document.getElementById('out-info');
+const outputWrap     = document.getElementById('output-wrap');
+const placeholder    = document.getElementById('placeholder');
+const asciiOut       = document.getElementById('ascii-out');
+const canvasOut      = document.getElementById('canvas-out');
+const hiddenCanvas   = document.getElementById('hidden-canvas');
+const hidCtx         = hiddenCanvas.getContext('2d', { willReadFrequently: true });
+const animIndicator  = document.getElementById('anim-indicator');
+const customColorRow = document.getElementById('custom-color-row');
+const customColorInput = document.getElementById('custom-color-input');
+const customColorHex = document.getElementById('custom-color-hex');
+
+// ── SECTION COLLAPSE ──────────────────────────────────────────────────────────
+function toggleSection(header) {
+  const sec = header.parentElement;
+  const body = sec.querySelector('.section-body');
+  const isOpen = sec.classList.contains('open');
+  if (isOpen) {
+    body.style.height = body.scrollHeight + 'px';
+    requestAnimationFrame(() => { body.style.height = '0'; });
+    sec.classList.remove('open');
+  } else {
+    sec.classList.add('open');
+    body.style.height = body.scrollHeight + 'px';
+    body.addEventListener('transitionend', () => { if (sec.classList.contains('open')) body.style.height = ''; }, { once: true });
+  }
+}
+window.toggleSection = toggleSection;
+document.querySelectorAll('.section').forEach(sec => {
+  const body = sec.querySelector('.section-body');
+  if (!sec.classList.contains('open')) body.style.height = '0';
+});
+
+// ── SEGMENTED CONTROLS ────────────────────────────────────────────────────────
+function initSeg(segId, pillId, onChange) {
+  const seg = document.getElementById(segId);
+  const pill = document.getElementById(pillId);
+  const opts = seg.querySelectorAll('.seg-opt');
+  function updatePill(active) {
+    const r = active.getBoundingClientRect(), p = seg.getBoundingClientRect();
+    pill.style.left = (r.left - p.left) + 'px';
+    pill.style.width = r.width + 'px';
+  }
+  function activate(opt) {
+    opts.forEach(o => o.classList.remove('active'));
+    opt.classList.add('active');
+    updatePill(opt);
+    onChange(opt.dataset.val);
+  }
+  opts.forEach(opt => opt.addEventListener('click', () => activate(opt)));
+  requestAnimationFrame(() => { const a = seg.querySelector('.seg-opt.active'); if (a) updatePill(a); });
+  window.addEventListener('resize', () => { const a = seg.querySelector('.seg-opt.active'); if (a) updatePill(a); });
+}
+
+initSeg('mode-seg', 'mode-pill', val => {
+  renderMode = val;
+  document.getElementById('cell-size-row').style.display = val === 'pixel' ? 'flex' : 'none';
+  canvasOut.style.display = 'none';
+  asciiOut.style.display = 'block';
+  maybeRender();
+});
+
+initSeg('ratio-seg', 'ratio-pill', val => {
+  aspectRatio = val;
+  cropOffsetX = 0.5;
+  cropOffsetY = 0.5;
+  drawPreview();
+  maybeRender();
+});
+
+initSeg('glow-seg',    'glow-pill',    val => { asciiOut.classList.remove('glow-soft','glow-hard','glow-neon'); if (val !== 'none') asciiOut.classList.add('glow-'+val); });
+initSeg('overlay-seg', 'overlay-pill', val => { outputWrap.classList.remove('effect-scanlines','effect-crt','effect-flicker'); if (val !== 'none') outputWrap.classList.add('effect-'+val); });
+
+// ── COLORS ────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.color-swatch').forEach(sw => {
+  sw.addEventListener('click', () => {
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+    sw.classList.add('active');
+    const c = sw.dataset.color;
+    customColorRow.style.display = c === 'custom-color' ? 'flex' : 'none';
+    colorMode = c === 'custom-color' ? customColorHex.value : c;
+    maybeRender();
+  });
+});
+customColorInput.addEventListener('input', () => { customColorHex.value = customColorInput.value; colorMode = customColorInput.value; maybeRender(); });
+customColorHex.addEventListener('input', () => {
+  if (/^#[0-9a-fA-F]{6}$/.test(customColorHex.value)) { customColorInput.value = customColorHex.value; colorMode = customColorHex.value; maybeRender(); }
+});
+
+// ── SLIDERS ───────────────────────────────────────────────────────────────────
+resSlider.addEventListener('input', () => { resVal.textContent = resSlider.value; maybeRender(); });
+fontSlider.addEventListener('input', () => {
+  const v = fontSlider.value+'px'; fontVal.textContent = v; asciiOut.style.fontSize = v;
+  measureCharAspect(); maybeRender();
+});
+cellSlider.addEventListener('input', () => { cellVal.textContent = cellSlider.value+'px'; maybeRender(); });
+contSlider.addEventListener('input', () => { contVal.textContent = (contSlider.value/10).toFixed(1); maybeRender(); });
+brightSlider.addEventListener('input', () => { brightVal.textContent = brightSlider.value; maybeRender(); });
+invertTog.addEventListener('change', maybeRender);
+ditherTog.addEventListener('change', maybeRender);
+edgeTog.addEventListener('change', maybeRender);
+framesSlider.addEventListener('input', () => { framesVal.textContent = framesSlider.value; });
+animSpeedSl.addEventListener('input', () => { animSpeedVal.textContent = animSpeedSl.value+'ms'; });
+charSetSel.addEventListener('change', () => { customRow.style.display = charSetSel.value === 'custom' ? 'flex' : 'none'; maybeRender(); });
+customChars.addEventListener('input', maybeRender);
+
+function getChars() {
+  if (charSetSel.value === 'custom') return customChars.value.length > 1 ? customChars.value : SETS.standard;
+  if (renderMode === 'braille') return SETS.braille;
+  return SETS[charSetSel.value] || SETS.standard;
+}
+
+// ── CROP GEOMETRY ─────────────────────────────────────────────────────────────
+// Returns the crop rect in natural image pixels {sx, sy, sw, sh}
+function getCropRect(naturalW, naturalH) {
+  if (aspectRatio === 'original') return { sx: 0, sy: 0, sw: naturalW, sh: naturalH };
+  const [rw, rh] = aspectRatio.split(':').map(Number);
+  const targetRatio = rw / rh;
+  const srcRatio = naturalW / naturalH;
+  let sx, sy, sw, sh;
+  if (srcRatio > targetRatio) {
+    // Source wider — crop L/R
+    sh = naturalH;
+    sw = naturalH * targetRatio;
+    sx = (naturalW - sw) * cropOffsetX;
+    sy = 0;
+  } else {
+    // Source taller — crop T/B
+    sw = naturalW;
+    sh = naturalW / targetRatio;
+    sx = 0;
+    sy = (naturalH - sh) * cropOffsetY;
+  }
+  return { sx, sy, sw, sh };
+}
+
+// ── MINIMAP PREVIEW ───────────────────────────────────────────────────────────
+function drawPreview() {
+  if (!img) return;
+
+  const containerW = previewCanvas.parentElement.clientWidth || 280;
+  const scale      = containerW / img.naturalWidth;
+  const displayH   = Math.min(img.naturalHeight * scale, 200);
+
+  previewCanvas.width  = containerW;
+  previewCanvas.height = displayH;
+
+  // Draw full image scaled to fit width
+  previewCtx.drawImage(img, 0, 0, containerW, img.naturalHeight * scale);
+
+  if (aspectRatio === 'original') {
+    previewCanvas.classList.remove('crop-draggable');
+    return;
+  }
+
+  previewCanvas.classList.add('crop-draggable');
+
+  // Compute crop rect in preview pixel coords
+  const { sx, sy, sw, sh } = getCropRect(img.naturalWidth, img.naturalHeight);
+  const rx = sx * scale;
+  const ry = sy * scale;
+  const rw = sw * scale;
+  const rh = sh * scale;
+
+  // Dim outside crop
+  previewCtx.save();
+  previewCtx.fillStyle = 'rgba(0,0,0,0.58)';
+  // Top strip
+  if (ry > 0) previewCtx.fillRect(0, 0, containerW, ry);
+  // Bottom strip
+  if (ry + rh < displayH) previewCtx.fillRect(0, ry + rh, containerW, displayH - ry - rh);
+  // Left strip
+  if (rx > 0) previewCtx.fillRect(0, ry, rx, rh);
+  // Right strip
+  if (rx + rw < containerW) previewCtx.fillRect(rx + rw, ry, containerW - rx - rw, rh);
+  previewCtx.restore();
+
+  // Rule of thirds (subtle)
+  previewCtx.save();
+  previewCtx.strokeStyle = 'rgba(255,255,255,0.18)';
+  previewCtx.lineWidth = 0.5;
+  for (let i = 1; i <= 2; i++) {
+    previewCtx.beginPath();
+    previewCtx.moveTo(rx + rw * i/3, ry);
+    previewCtx.lineTo(rx + rw * i/3, ry + rh);
+    previewCtx.stroke();
+    previewCtx.beginPath();
+    previewCtx.moveTo(rx, ry + rh * i/3);
+    previewCtx.lineTo(rx + rw, ry + rh * i/3);
+    previewCtx.stroke();
+  }
+  previewCtx.restore();
+
+  // Crop border
+  previewCtx.save();
+  previewCtx.strokeStyle = 'rgba(255,255,255,0.88)';
+  previewCtx.lineWidth = 1.5;
+  previewCtx.strokeRect(rx + 0.75, ry + 0.75, rw - 1.5, rh - 1.5);
+
+  // Corner handles
+  const hs = 8;
+  previewCtx.lineWidth = 2;
+  previewCtx.strokeStyle = '#fff';
+  const corners = [[rx, ry], [rx+rw, ry], [rx, ry+rh], [rx+rw, ry+rh]];
+  const signs   = [[1,1],   [-1,1],     [1,-1],     [-1,-1]];
+  corners.forEach(([cx, cy], i) => {
+    const [dx, dy] = signs[i];
+    previewCtx.beginPath();
+    previewCtx.moveTo(cx + dx*hs, cy);
+    previewCtx.lineTo(cx, cy);
+    previewCtx.lineTo(cx, cy + dy*hs);
+    previewCtx.stroke();
+  });
+  previewCtx.restore();
+}
+
+// ── MINIMAP DRAG ──────────────────────────────────────────────────────────────
+previewCanvas.addEventListener('mousedown', e => {
+  if (aspectRatio === 'original' || !img) return;
+  isDragging = true;
+  dragStart = { x: e.clientX, y: e.clientY };
+  dragStartCropX = cropOffsetX;
+  dragStartCropY = cropOffsetY;
+  e.preventDefault();
+});
+
+// Touch support
+previewCanvas.addEventListener('touchstart', e => {
+  if (aspectRatio === 'original' || !img) return;
+  isDragging = true;
+  dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  dragStartCropX = cropOffsetX;
+  dragStartCropY = cropOffsetY;
+  e.preventDefault();
+}, { passive: false });
+
+function handleDragMove(clientX, clientY) {
+  if (!isDragging || !img) return;
+  const containerW = previewCanvas.width;
+  const scale = containerW / img.naturalWidth;
+  const [rw, rh] = aspectRatio.split(':').map(Number);
+  const targetRatio = rw / rh;
+  const srcRatio = img.naturalWidth / img.naturalHeight;
+  const dx = clientX - dragStart.x;
+  const dy = clientY - dragStart.y;
+
+  if (srcRatio > targetRatio) {
+    // Horizontal freedom only
+    const cropW_nat = img.naturalHeight * targetRatio;
+    const freeW_nat = img.naturalWidth - cropW_nat;
+    if (freeW_nat > 0) {
+      cropOffsetX = dragStartCropX + dx / (freeW_nat * scale);
+      cropOffsetX = Math.max(0, Math.min(1, cropOffsetX));
+    }
+  } else {
+    // Vertical freedom only
+    const cropH_nat = img.naturalWidth / targetRatio;
+    const freeH_nat = img.naturalHeight - cropH_nat;
+    if (freeH_nat > 0) {
+      cropOffsetY = dragStartCropY + dy / (freeH_nat * scale);
+      cropOffsetY = Math.max(0, Math.min(1, cropOffsetY));
+    }
+  }
+  drawPreview();
+  maybeRender();
+}
+
+document.addEventListener('mousemove', e => handleDragMove(e.clientX, e.clientY));
+document.addEventListener('touchmove', e => { if (isDragging) handleDragMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+document.addEventListener('mouseup', () => { isDragging = false; });
+document.addEventListener('touchend', () => { isDragging = false; });
+
+// ── ASPECT RATIO / SAMPLING ───────────────────────────────────────────────────
+function getAspectDims(naturalW, naturalH, cols) {
+  // Pixel grid: cells are square, so no char-aspect correction — rows = cols * (h/w ratio)
+  const aspect = renderMode === 'pixel' ? 1.0 : CHAR_ASPECT;
+  if (aspectRatio === 'original') {
+    return { cols, rows: Math.max(1, Math.round((cols * naturalH) / (naturalW * aspect))) };
+  }
+  const [rw, rh] = aspectRatio.split(':').map(Number);
+  return { cols, rows: Math.max(1, Math.round((cols * rh) / (rw * aspect))) };
+}
+
+// Cover crop using cropOffset
+function sampleImage(srcImg, cols, rows) {
+  hiddenCanvas.width  = cols;
+  hiddenCanvas.height = rows;
+  if (aspectRatio === 'original') {
+    hidCtx.drawImage(srcImg, 0, 0, cols, rows);
+  } else {
+    const { sx, sy, sw, sh } = getCropRect(srcImg.naturalWidth, srcImg.naturalHeight);
+    hidCtx.drawImage(srcImg, sx, sy, sw, sh, 0, 0, cols, rows);
+  }
+  return hidCtx.getImageData(0, 0, cols, rows);
+}
+
+// ── TONE ──────────────────────────────────────────────────────────────────────
+function processLum(lum) {
+  const contrast = contSlider.value / 10;
+  const bright   = parseInt(brightSlider.value);
+  lum = (lum - 128) * contrast + 128 + bright;
+  lum = Math.min(255, Math.max(0, lum));
+  if (invertTog.checked) lum = 255 - lum;
+  return lum;
+}
+
+function applyDither(data, width, height) {
+  const copy = new Float32Array(width * height);
+  for (let i = 0; i < width * height; i++) {
+    const pi = i * 4;
+    copy[i] = 0.299*data[pi] + 0.587*data[pi+1] + 0.114*data[pi+2];
+  }
+  const steps = 8;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const old = copy[i];
+      const q = Math.round(old/255*(steps-1))/(steps-1)*255;
+      const err = old - q;
+      copy[i] = q;
+      if (x+1 < width)        copy[i+1]       += err*7/16;
+      if (y+1 < height) {
+        if (x-1 >= 0)          copy[i+width-1] += err*3/16;
+                               copy[i+width]   += err*5/16;
+        if (x+1 < width)       copy[i+width+1] += err*1/16;
+      }
+    }
+  }
+  return copy;
+}
+
+function sobelEdges(data, width, height) {
+  const gray = new Float32Array(width * height);
+  for (let i = 0; i < width*height; i++) {
+    const pi = i*4;
+    gray[i] = (0.299*data[pi]+0.587*data[pi+1]+0.114*data[pi+2])/255;
+  }
+  const edges = new Float32Array(width * height);
+  for (let y = 1; y < height-1; y++) {
+    for (let x = 1; x < width-1; x++) {
+      const gx = -gray[(y-1)*width+(x-1)]+gray[(y-1)*width+(x+1)]-2*gray[y*width+(x-1)]+2*gray[y*width+(x+1)]-gray[(y+1)*width+(x-1)]+gray[(y+1)*width+(x+1)];
+      const gy = -gray[(y-1)*width+(x-1)]-2*gray[(y-1)*width+x]-gray[(y-1)*width+(x+1)]+gray[(y+1)*width+(x-1)]+2*gray[(y+1)*width+x]+gray[(y+1)*width+(x+1)];
+      edges[y*width+x] = Math.min(1, Math.sqrt(gx*gx+gy*gy));
+    }
+  }
+  return edges;
+}
+
+function thermalColor(t) {
+  const stops = [[0,0,0],[0,0,139],[0,150,150],[0,200,0],[255,200,0],[255,50,0],[255,255,255]];
+  const i = t*(stops.length-1), lo = Math.floor(i), hi = Math.min(stops.length-1,lo+1), f = i-lo;
+  return stops[lo].map((v,j) => Math.round(v+f*(stops[hi][j]-v)));
+}
+
+function lumToChar(lum, chars) {
+  return chars[Math.min(Math.floor((lum/256)*chars.length), chars.length-1)];
+}
+
+// ── ASCII RENDER ──────────────────────────────────────────────────────────────
+function renderASCII(srcImg, animPhase = 0) {
+  const cols = parseInt(resSlider.value);
+  const { rows } = getAspectDims(srcImg.naturalWidth, srcImg.naturalHeight, cols);
+  const imageData = sampleImage(srcImg, cols, rows);
+  const data = imageData.data;
+  const chars = getChars();
+  const useDither = ditherTog.checked, useEdge = edgeTog.checked;
+  const dithered = useDither ? applyDither(data, cols, rows) : null;
+  const edges    = useEdge   ? sobelEdges(data, cols, rows)  : null;
+  const isOrig = colorMode === 'original', isTher = colorMode === 'thermal';
+  const isPlain = !isOrig && !isTher;
+  const lines = [], colorLines = [];
+
+  for (let y = 0; y < rows; y++) {
+    let line = '', colorLine = '';
+    for (let x = 0; x < cols; x++) {
+      const idx = y*cols+x, pi = idx*4;
+      const r = data[pi], g = data[pi+1], b = data[pi+2];
+      let lum = useDither ? processLum(dithered[idx]) : processLum(0.299*r+0.587*g+0.114*b);
+
+      if (animPhase !== 0) {
+        const s = animStyle.value;
+        if      (s === 'wave')       lum = Math.min(255,Math.max(0, lum + Math.sin((x*0.2+y*0.1+animPhase))*30));
+        else if (s === 'pulse')      lum = Math.min(255, lum*(0.7+((Math.sin(animPhase)+1)/2)*0.6));
+        else if (s === 'breathe')    lum = Math.min(255,Math.max(0, lum + Math.sin(animPhase*0.5)*20));
+        else if (s === 'rain')       { if (Math.abs(Math.sin((y*0.3-animPhase*2+x*0.1)))>0.85) lum = Math.min(255,lum+80); }
+        else if (s === 'char-cycle') lum = (lum+(y*15+animPhase*50))%256;
+      }
+      if (useEdge && edges && edges[idx] > 0.3) lum = Math.min(255, lum+edges[idx]*120);
+
+      const ch = lumToChar(lum, chars);
+      line += ch;
+      if (!isPlain) {
+        let rc, gc2, bc2;
+        if (isOrig) { rc=r; gc2=g; bc2=b; }
+        else { const tc=thermalColor(lum/255); rc=tc[0]; gc2=tc[1]; bc2=tc[2]; }
+        const esc = ch==='<'?'&lt;':ch==='>'?'&gt;':ch==='&'?'&amp;':ch===' '?'&nbsp;':ch;
+        colorLine += `<span style="color:rgb(${rc},${gc2},${bc2})">${esc}</span>`;
+      }
+    }
+    lines.push(line);
+    if (!isPlain) colorLines.push(colorLine);
+  }
+  asciiLines = lines;
+  return { lines, colorLines, cols, rows, isPlain };
+}
+
+// ── PIXEL GRID ────────────────────────────────────────────────────────────────
+function renderPixelGrid(srcImg) {
+  const cellSize = parseInt(cellSlider.value) || 10;
+  const cols = Math.max(4, Math.floor((outputWrap.clientWidth - 32) / cellSize));
+  const { rows } = getAspectDims(srcImg.naturalWidth, srcImg.naturalHeight, cols);
+  const imageData = sampleImage(srcImg, cols, rows);
+  const data = imageData.data;
+  const chars = getChars();
+  canvasOut.width  = cols * cellSize;
+  canvasOut.height = rows * cellSize;
+  asciiOut.style.display = 'none';
+  canvasOut.style.display = 'block';
+  const ctx = canvasOut.getContext('2d');
+  ctx.clearRect(0, 0, canvasOut.width, canvasOut.height);
+  const fontSize = Math.max(4, Math.floor(cellSize * 0.65));
+  ctx.font = `${fontSize}px 'Courier New', monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const isOrig = colorMode === 'original', isTher = colorMode === 'thermal';
+
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const idx = y*cols+x, pi = idx*4;
+      const r = data[pi], g = data[pi+1], b = data[pi+2];
+      const lum = processLum(0.299*r+0.587*g+0.114*b);
+      const ch = lumToChar(lum, chars);
+      const cx2 = x*cellSize, cy2 = y*cellSize;
+      if (isOrig) ctx.fillStyle = `rgb(${Math.floor(r*.28)},${Math.floor(g*.28)},${Math.floor(b*.28)})`;
+      else if (isTher) { const tc=thermalColor(lum/255); ctx.fillStyle=`rgb(${Math.floor(tc[0]*.28)},${Math.floor(tc[1]*.28)},${Math.floor(tc[2]*.28)})`; }
+      else ctx.fillStyle = '#080808';
+      ctx.fillRect(cx2, cy2, cellSize, cellSize);
+      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+      ctx.strokeRect(cx2+.5, cy2+.5, cellSize-1, cellSize-1);
+      if (isOrig) ctx.fillStyle = `rgb(${r},${g},${b})`;
+      else if (isTher) { const tc=thermalColor(lum/255); ctx.fillStyle=`rgb(${tc[0]},${tc[1]},${tc[2]})`; }
+      else ctx.fillStyle = colorMode;
+      ctx.fillText(ch, cx2+cellSize/2, cy2+cellSize/2);
+    }
+  }
+  outInfo.textContent = `${cols}×${rows} · Pixel Grid · ${cellSize}px`;
+  placeholder.style.display = 'none';
+}
+
+// ── DISPLAY ───────────────────────────────────────────────────────────────────
+function displayASCII({ lines, colorLines, cols, rows, isPlain }) {
+  asciiOut.style.display = 'block';
+  canvasOut.style.display = 'none';
+  asciiOut.style.fontSize = fontSlider.value + 'px';
+  asciiOut.style.lineHeight = '1';
+  if (isPlain) { asciiOut.textContent = lines.join('\n'); asciiOut.style.color = colorMode; }
+  else { asciiOut.innerHTML = colorLines.join('\n'); asciiOut.style.color = ''; }
+  outputWrap.style.background = invertTog.checked ? '#d8d8d0' : '#0d0d0d';
+  placeholder.style.display = 'none';
+  outInfo.textContent = `${cols}×${rows} chars`;
+}
+
+// ── MAIN RENDER ───────────────────────────────────────────────────────────────
+function render(animPhase = 0) {
+  if (!img) return;
+  if (renderMode === 'pixel') renderPixelGrid(img);
+  else displayASCII(renderASCII(img, animPhase));
+}
+function maybeRender() { if (liveCheck.checked && img) render(); }
+
+// ── ANIMATION ────────────────────────────────────────────────────────────────
+// Phase is always normalised to [0, 2π) over exactly `totalFrames` steps so
+// the live preview and the GIF export are frame-identical.
+function animPhaseFor(tick) {
+  const total = parseInt(framesSlider.value);
+  return ((tick % total) / total) * Math.PI * 2;
+}
+
+animToggle.addEventListener('change', () => { animToggle.checked ? startAnim() : stopAnim(); });
+function startAnim() {
+  if (!img) return;
+  animRunning = true;
+  animTick = 0;
+  animIndicator.style.display = 'flex';
+  let last = 0;
+  function tick(ts) {
+    if (!animRunning) return;
+    if (ts - last >= parseInt(animSpeedSl.value)) {
+      last = ts;
+      animTick++;
+      render(animPhaseFor(animTick));
+    }
+    animRaf = requestAnimationFrame(tick);
+  }
+  animRaf = requestAnimationFrame(tick);
+}
+function stopAnim() {
+  animRunning = false;
+  animIndicator.style.display = 'none';
+  if (animRaf) cancelAnimationFrame(animRaf);
+  if (img) render(0);
+}
+
+// ── IMAGE LOAD ────────────────────────────────────────────────────────────────
+function loadImage(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const image = new Image();
+    image.onload = () => {
+      img = image;
+      cropOffsetX = 0.5;
+      cropOffsetY = 0.5;
+      // Switch drop zone to loaded state
+      dropZone.classList.remove('empty');
+      dropZone.classList.add('loaded');
+      dropEmpty.style.display = 'none';
+      dropLoaded.style.display = 'block';
+      previewFilename.textContent = file.name;
+      // Draw preview after layout paint
+      requestAnimationFrame(() => { requestAnimationFrame(drawPreview); });
+      stopAnim();
+      render();
+      if (animToggle.checked) startAnim();
+    };
+    image.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetImage() {
+  img = null;
+  stopAnim();
+  dropZone.classList.remove('loaded');
+  dropZone.classList.add('empty');
+  dropEmpty.style.display = '';
+  dropLoaded.style.display = 'none';
+  asciiOut.textContent = '';
+  canvasOut.style.display = 'none';
+  placeholder.style.display = 'flex';
+  outInfo.textContent = 'No image loaded';
+  asciiLines = [];
+  cropOffsetX = 0.5;
+  cropOffsetY = 0.5;
+  fileInput.value = '';
+}
+
+// Drop zone interactions
+dropZone.addEventListener('click', e => {
+  if (e.target.closest('#reset-btn')) return;
+  fileInput.click();
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) loadImage(e.target.files[0]); });
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadImage(f);
+});
+resetBtn.addEventListener('click', e => { e.stopPropagation(); resetImage(); });
+
+document.addEventListener('paste', e => {
+  for (const item of (e.clipboardData?.items || [])) {
+    if (item.type.startsWith('image/')) { loadImage(item.getAsFile()); break; }
+  }
+});
+
+renderBtn.addEventListener('click', () => { if (img) render(); });
+
+// ── EXPORT TXT ────────────────────────────────────────────────────────────────
+document.getElementById('export-txt').addEventListener('click', () => {
+  if (!asciiLines.length) return alert('Render an image first.');
+  dlBlob(new Blob([asciiLines.join('\n')], { type:'text/plain' }), 'ascii-art.txt');
+});
+
+// ── EXPORT PNG ────────────────────────────────────────────────────────────────
+document.getElementById('export-png').addEventListener('click', () => {
+  if (!img) return alert('Load an image first.');
+  if (renderMode === 'pixel') { canvasOut.toBlob(b => dlBlob(b,'ascii-art-pixel.png')); return; }
+  if (!asciiLines.length) return alert('Render an image first.');
+  const fs=parseInt(fontSlider.value)||6, lh=Math.ceil(fs*1.22), cw=fs*0.601;
+  const cols=asciiLines[0].length, rows=asciiLines.length;
+  const offC=document.createElement('canvas');
+  offC.width=Math.ceil(cols*cw); offC.height=rows*lh;
+  const offCtx=offC.getContext('2d');
+  offCtx.fillStyle=invertTog.checked?'#d8d8d0':'#0d0d0d';
+  offCtx.fillRect(0,0,offC.width,offC.height);
+  offCtx.font=`${fs}px 'Courier New',monospace`;
+  offCtx.textBaseline='top';
+  const isOrig=colorMode==='original', isTher=colorMode==='thermal';
+  if (isOrig||isTher) {
+    const sc=document.createElement('canvas'); sc.width=cols; sc.height=rows;
+    const sCtx=sc.getContext('2d'); sCtx.drawImage(img,0,0,cols,rows);
+    const sd=sCtx.getImageData(0,0,cols,rows).data;
+    asciiLines.forEach((line,y)=>[...line].forEach((ch,x)=>{
+      const i=(y*cols+x)*4, lum=(0.299*sd[i]+0.587*sd[i+1]+0.114*sd[i+2])/255;
+      if(isTher){const tc=thermalColor(lum);offCtx.fillStyle=`rgb(${tc[0]},${tc[1]},${tc[2]})`;}
+      else offCtx.fillStyle=`rgb(${sd[i]},${sd[i+1]},${sd[i+2]})`;
+      offCtx.fillText(ch,x*cw,y*lh);
+    }));
+  } else {
+    offCtx.fillStyle=colorMode;
+    asciiLines.forEach((line,y)=>offCtx.fillText(line,0,y*lh));
+  }
+  offC.toBlob(b=>dlBlob(b,'ascii-art.png'));
+});
+
+// ── GIF WORKER (blob URL so it works from file://) ────────────────────────────
+async function resolveGifWorker() {
+  if (gifWorkerUrl) return gifWorkerUrl;
+  const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js';
+  try {
+    const text = await fetch(CDN).then(r => { if (!r.ok) throw 0; return r.text(); });
+    gifWorkerUrl = URL.createObjectURL(new Blob([text], { type: 'application/javascript' }));
+  } catch {
+    gifWorkerUrl = CDN; // fallback — works when served over http
+  }
+  return gifWorkerUrl;
+}
+
+// ── EXPORT GIF ────────────────────────────────────────────────────────────────
+document.getElementById('export-gif').addEventListener('click', async () => {
+  if (!img) return alert('Load an image first.');
+  if (typeof GIF === 'undefined') return alert('GIF library unavailable — check network.');
+
+  const totalFrames = parseInt(framesSlider.value);
+  const delay       = parseInt(animSpeedSl.value);
+  const fs  = parseInt(fontSlider.value) || 6;
+  // Measure actual character dimensions — same values the live renderer uses
+  const mc  = document.createElement('canvas').getContext('2d');
+  mc.font   = `${fs}px 'Courier New', monospace`;
+  const cw  = mc.measureText('W').width;   // actual glyph width
+  const lh  = fs;                           // line-height:1 → cell height = font-size
+
+  const gifWrap = document.getElementById('gif-wrap');
+  const gifBar  = document.getElementById('gif-bar');
+  const gifStat = document.getElementById('gif-status');
+  gifWrap.style.display = 'block';
+  gifBar.style.width    = '0%';
+  gifStat.textContent   = 'Fetching worker…';
+
+  const workerScript = await resolveGifWorker();
+  gifStat.textContent = 'Rendering frames…';
+
+  const isOrig = colorMode === 'original';
+  const isTher = colorMode === 'thermal';
+  const bgCol  = invertTog.checked ? '#d8d8d0' : '#0d0d0d';
+
+  const frames = [];
+  for (let f = 0; f < totalFrames; f++) {
+    // Use the exact same phase formula as the live animation
+    const phase = (f / totalFrames) * Math.PI * 2;
+
+    if (renderMode === 'pixel') {
+      renderPixelGrid(img);
+      const fc = document.createElement('canvas');
+      fc.width = canvasOut.width; fc.height = canvasOut.height;
+      fc.getContext('2d').drawImage(canvasOut, 0, 0);
+      frames.push(fc);
+    } else {
+      const res   = renderASCII(img, phase);   // same phase, no extra ×2
+      const cols2 = res.lines[0].length;
+      const rows2 = res.lines.length;
+      const fc    = document.createElement('canvas');
+      fc.width    = Math.ceil(cols2 * cw);
+      fc.height   = rows2 * lh;
+      const fCtx  = fc.getContext('2d');
+      fCtx.fillStyle = bgCol;
+      fCtx.fillRect(0, 0, fc.width, fc.height);
+      fCtx.font         = `${fs}px 'Courier New', monospace`;
+      fCtx.textBaseline = 'top';
+
+      if (isOrig || isTher) {
+        // Render per-character colour — identical to PNG export path
+        res.lines.forEach((line, y) => {
+          [...line].forEach((ch, x) => {
+            const idx = y * cols2 + x;
+            const pi  = idx * 4;
+            // Re-use the sampled image data already in res (we need pixel colours)
+            // simplest: just draw each char with the colour from the colorLines spans
+            // We'll re-derive from the raw data embedded in res
+          });
+        });
+        // For coloured GIF frames we redraw using the colorLines (HTML) via an offscreen
+        // approach: render to a temp <pre> on a hidden canvas via html2canvas isn't available,
+        // so instead we bake the per-pixel colour the same way PNG export does.
+        const sc = document.createElement('canvas');
+        sc.width = cols2; sc.height = rows2;
+        const sCtx = sc.getContext('2d');
+        const { sx, sy, sw, sh } = getCropRect(img.naturalWidth, img.naturalHeight);
+        sCtx.drawImage(img, sx, sy, sw, sh, 0, 0, cols2, rows2);
+        const sd = sCtx.getImageData(0, 0, cols2, rows2).data;
+        fCtx.fillStyle = bgCol;
+        fCtx.fillRect(0, 0, fc.width, fc.height);
+        res.lines.forEach((line, y) => {
+          [...line].forEach((ch, x) => {
+            const i = (y * cols2 + x) * 4;
+            const lum = (0.299*sd[i]+0.587*sd[i+1]+0.114*sd[i+2]) / 255;
+            if (isTher) { const tc=thermalColor(lum); fCtx.fillStyle=`rgb(${tc[0]},${tc[1]},${tc[2]})`; }
+            else fCtx.fillStyle = `rgb(${sd[i]},${sd[i+1]},${sd[i+2]})`;
+            fCtx.fillText(ch, x * cw, y * lh);
+          });
+        });
+      } else {
+        fCtx.fillStyle = colorMode;
+        res.lines.forEach((line, y) => fCtx.fillText(line, 0, y * lh));
+      }
+      frames.push(fc);
+    }
+    gifBar.style.width = Math.round((f + 1) / totalFrames * 55) + '%';
+    await new Promise(r => setTimeout(r, 0));
+  }
+
+  gifStat.textContent = 'Encoding GIF…';
+  const gif = new GIF({
+    workers: 2, quality: 8,
+    width: frames[0].width, height: frames[0].height,
+    workerScript,
+  });
+  frames.forEach(fc => gif.addFrame(fc, { delay, copy: true }));
+  gif.on('progress', p => { gifBar.style.width = Math.round(55 + p * 45) + '%'; });
+  gif.on('finished', blob => {
+    gifBar.style.width = '100%';
+    gifStat.textContent = 'Done!';
+    dlBlob(blob, 'ascii-art.gif');
+    setTimeout(() => { gifWrap.style.display = 'none'; }, 2500);
+  });
+  gif.render();
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+measureCharAspect(); // measure before first render
+
+// ── UTIL ──────────────────────────────────────────────────────────────────────
+function dlBlob(blob, name) {
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+})();
+</script>
+</body>
+</html>
