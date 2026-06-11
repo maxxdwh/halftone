@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ASCII/ART</title>
+<title>Halftone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
 /* ─── Base ─────────────────────────────────────────────────────────────── */
@@ -20,12 +23,12 @@
   --text-1:    rgba(255,255,255,0.92);
   --text-2:    rgba(255,255,255,0.55);
   --text-3:    rgba(255,255,255,0.32);
-  --accent:    #00ff88;
-  --accent-dim: rgba(0,255,136,0.15);
+  --accent:    #b8f818;
+  --accent-dim: rgba(184,248,24,0.15);
   --r:         8px;
   --row:       34px;
   --font-ui:   system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'Courier New', Courier, monospace;
+  --font-mono: 'IBM Plex Mono', 'Courier New', Courier, monospace;
 }
 
 html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text-1); font-family: var(--font-ui); font-size: 13px; -webkit-font-smoothing: antialiased; }
@@ -72,7 +75,7 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
 .ctrl-row:hover { background: var(--surface); }
 .ctrl-label { flex: 0 0 auto; color: var(--text-2); font-size: 12.5px; font-weight: 500; min-width: 72px; white-space: nowrap; }
 .ctrl-right { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
-.ctrl-value { color: var(--text-1); font-size: 12px; font-family: var(--font-mono); min-width: 28px; text-align: right; }
+.ctrl-value { color: var(--text-1); font-size: 12px; font-family: var(--font-ui); min-width: 28px; text-align: right; }
 
 /* ─── Segmented control ──────────────────────────────────────────────────── */
 .seg { display: flex; background: var(--surface); border-radius: calc(var(--r) - 1px); padding: 2px; gap: 1px; position: relative; }
@@ -95,8 +98,8 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
 .dial-select option { background: #222; }
 
 /* ─── Text input ─────────────────────────────────────────────────────────── */
-.dial-input { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); color: var(--text-1); font-family: var(--font-mono); font-size: 12px; padding: 0 10px; height: 26px; outline: none; transition: border-color 0.15s; width: 100%; }
-.dial-input:focus { border-color: rgba(0,255,136,0.4); }
+.dial-input { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); color: var(--text-1); font-family: var(--font-ui); font-size: 12px; padding: 0 10px; height: 26px; outline: none; transition: border-color 0.15s; width: 100%; }
+.dial-input:focus { border-color: rgba(184,248,24,0.4); }
 .dial-input::placeholder { color: var(--text-3); }
 
 /* ─── Toggle ─────────────────────────────────────────────────────────────── */
@@ -120,12 +123,12 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
 /* ─── Export buttons ─────────────────────────────────────────────────────── */
 .export-btn { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--row); padding: 0 10px; border-radius: var(--r); border: 1px solid var(--border); color: var(--text-2); font-size: 12.5px; font-weight: 500; cursor: pointer; background: transparent; transition: background 0.12s, border-color 0.12s, color 0.12s; font-family: var(--font-ui); }
 .export-btn:hover { background: var(--surface-h); border-color: var(--border-h); color: var(--text-1); }
-.export-btn .ext { margin-left: auto; font-size: 10px; color: var(--text-3); font-family: var(--font-mono); text-transform: uppercase; }
+.export-btn .ext { margin-left: auto; font-size: 10px; color: var(--text-3); font-family: var(--font-ui); text-transform: uppercase; }
 
 /* ─── Drop zone ──────────────────────────────────────────────────────────── */
 .drop-zone { border: 1.5px dashed var(--border); border-radius: 10px; cursor: pointer; transition: border-color 0.15s, background 0.15s; position: relative; overflow: hidden; }
 .drop-zone.empty { padding: 20px 14px; text-align: center; }
-.drop-zone:hover, .drop-zone.over { border-color: rgba(0,255,136,0.45); background: rgba(0,255,136,0.04); }
+.drop-zone:hover, .drop-zone.over { border-color: rgba(184,248,24,0.45); background: rgba(184,248,24,0.04); }
 .drop-zone.loaded { border-style: solid; border-color: var(--border); cursor: default; }
 .drop-zone.loaded:hover { border-color: var(--border-h); background: transparent; }
 
@@ -150,11 +153,11 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
 #placeholder .hint { font-size: 11px; color: var(--text-3); letter-spacing: 0.08em; text-transform: uppercase; }
 
 /* ─── Header ─────────────────────────────────────────────────────────────── */
-.logo { font-family: var(--font-mono); font-weight: 700; font-size: 14px; letter-spacing: 0.15em; color: var(--accent); }
-.logo span { color: var(--text-3); }
+.logo { font-family: var(--font-ui); font-weight: 800; font-size: 15px; letter-spacing: -0.02em; color: var(--text-1); }
+.logo span { color: var(--text-3); font-weight: 400; font-size: 13px; letter-spacing: 0; margin-left: 10px; }
 .traffic { display: flex; gap: 5px; }
 .traffic div { width: 11px; height: 11px; border-radius: 50%; }
-.info-text { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); }
+.info-text { font-size: 11px; color: var(--text-3); font-family: var(--font-ui); }
 .tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 
 /* ─── Anim indicator ─────────────────────────────────────────────────────── */
@@ -169,8 +172,7 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
   <!-- Header -->
   <header class="app-header">
     <div style="display:flex;align-items:center;gap:10px">
-      <span class="logo">ASCII<span>/</span>ART</span>
-      <span class="tag" style="background:rgba(0,255,136,0.1);color:var(--accent)">v2</span>
+      <span class="logo">Halftone<span>An experiment by Maxwell</span></span>
     </div>
     <div class="traffic">
       <div style="background:#ff5f57"></div>
@@ -195,12 +197,12 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
 
             <!-- Drop zone: empty state -->
             <div class="drop-zone empty" id="drop-zone">
-              <input id="file-input" type="file" accept="image/*" style="display:none" />
+              <input id="file-input" type="file" accept="image/*,video/*" style="display:none" />
               <div id="drop-empty">
                 <div style="font-size:22px;margin-bottom:6px;opacity:0.4">⊕</div>
                 <div style="color:var(--text-2);font-size:12px">Drop image here</div>
                 <div style="color:var(--text-3);font-size:11px;margin-top:3px">or click to browse</div>
-                <div style="color:var(--text-3);font-size:10.5px;margin-top:2px;opacity:0.5">JPEG · PNG · SVG · GIF · WEBP</div>
+                <div style="color:var(--text-3);font-size:10.5px;margin-top:2px;opacity:0.5">JPEG · PNG · GIF · WEBP · MP4 · WEBM</div>
               </div>
 
               <!-- Drop zone: loaded state -->
@@ -234,8 +236,9 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
               <div class="seg" id="mode-seg" style="width:100%">
                 <div class="seg-pill" id="mode-pill"></div>
                 <div class="seg-opt active" data-val="ascii">ASCII</div>
+                <div class="seg-opt" data-val="shader">Shader</div>
                 <div class="seg-opt" data-val="pixel">Pixel Grid</div>
-                <div class="seg-opt" data-val="braille">Braille</div>
+                <div class="seg-opt" data-val="heatmap">Heatmap</div>
               </div>
             </div>
           </div>
@@ -258,7 +261,6 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
                   <option value="dense">Dense</option>
                   <option value="blocks">Blocks ░▒▓</option>
                   <option value="minimal">Minimal . : ;</option>
-                  <option value="braille">Braille ⠁⠿</option>
                   <option value="symbols">Symbols +-=×÷</option>
                   <option value="custom">Custom…</option>
                 </select>
@@ -297,15 +299,23 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
               </div>
             </div>
 
-            <div class="ctrl-row">
+            <div class="ctrl-row" id="maxw-row" style="display:none">
+              <span class="ctrl-label">Max width</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="number" class="dial-input" id="maxw-input" min="0" step="50" placeholder="auto" style="width:80px;text-align:right" />
+                <span class="ctrl-value" style="min-width:16px">px</span>
+              </div>
+            </div>
+
+            <div class="ctrl-row" id="cols-row">
               <span class="ctrl-label">Columns</span>
               <div class="ctrl-right" style="gap:4px">
-                <input type="range" class="dial-slider" id="res-slider" min="20" max="220" value="80" style="flex:1" />
+                <input type="range" class="dial-slider" id="res-slider" min="20" max="400" value="80" style="flex:1" />
                 <span class="ctrl-value" id="res-val">80</span>
               </div>
             </div>
 
-            <div class="ctrl-row">
+            <div class="ctrl-row" id="font-size-row">
               <span class="ctrl-label">Font size</span>
               <div class="ctrl-right" style="gap:4px">
                 <input type="range" class="dial-slider" id="font-slider" min="3" max="18" value="6" style="flex:1" />
@@ -318,6 +328,20 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
               <div class="ctrl-right" style="gap:4px">
                 <input type="range" class="dial-slider" id="cell-slider" min="4" max="32" value="10" style="flex:1" />
                 <span class="ctrl-value" id="cell-val">10px</span>
+              </div>
+            </div>
+            <div class="ctrl-row" id="shader-text-l-row" style="display:none">
+              <span class="ctrl-label">Text shift</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="shader-text-l" min="-100" max="100" value="40" style="flex:1" />
+                <span class="ctrl-value" id="shader-text-l-val">+40</span>
+              </div>
+            </div>
+            <div class="ctrl-row" id="shader-bg-sat-row" style="display:none">
+              <span class="ctrl-label">Bg sat</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="shader-bg-sat" min="0" max="200" value="100" style="flex:1" />
+                <span class="ctrl-value" id="shader-bg-sat-val">100%</span>
               </div>
             </div>
 
@@ -490,6 +514,17 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
         </div>
         <div class="section-body">
           <div class="section-inner">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Scale</span>
+              <div class="ctrl-right">
+                <div class="seg" id="scale-seg" style="width:100%">
+                  <div class="seg-pill" id="scale-pill"></div>
+                  <div class="seg-opt active" data-val="1">1×</div>
+                  <div class="seg-opt" data-val="2">2×</div>
+                  <div class="seg-opt" data-val="3">3×</div>
+                </div>
+              </div>
+            </div>
             <button class="export-btn" id="export-txt">
               <svg width="13" height="13" fill="none" viewBox="0 0 13 13"><path d="M2 2h6l3 3v6H2V2z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M8 2v3h3" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M4 7h5M4 9h3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
               Plain text <span class="ext">.txt</span>
@@ -525,6 +560,13 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
             <input type="checkbox" id="live-check" checked style="accent-color:var(--accent);width:12px;height:12px" />
             Live
           </label>
+          <select id="zoom-sel" class="dial-select" style="width:72px;height:26px;font-size:11.5px">
+            <option value="fit">Fit</option>
+            <option value="0.25">25%</option>
+            <option value="0.5">50%</option>
+            <option value="1">100%</option>
+            <option value="2">200%</option>
+          </select>
           <button class="pill-btn" id="render-btn">▶ Render</button>
         </div>
       </div>
@@ -543,6 +585,7 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
 </div>
 
 <canvas id="hidden-canvas" style="display:none"></canvas>
+<video id="source-video" style="display:none" loop muted playsinline></video>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
 <script>
 (() => {
@@ -554,12 +597,13 @@ const SETS = {
   dense:    " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
   blocks:   ' ░▒▓█',
   minimal:  ' .,:;|()[]',
-  braille:  ' ⠁⠃⠇⠏⠟⠿⣿',
   symbols:  ' +-=~×÷±∞≈',
 };
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 let img = null;
+let videoSrc = null;
+let videoRaf = null;
 let renderMode = 'ascii';
 let aspectRatio = 'original';
 let colorMode = '#00ff88';
@@ -577,7 +621,7 @@ let CHAR_ASPECT = 1.8; // fallback
 function measureCharAspect() {
   const fs = parseInt(fontSlider.value) || 6;
   const mc = document.createElement('canvas').getContext('2d');
-  mc.font = `${fs}px 'Courier New', monospace`;
+  mc.font = `${fs}px 'IBM Plex Mono', 'Courier New', monospace`;
   const w = mc.measureText('W').width || 1;
   CHAR_ASPECT = fs / w; // line-height 1 means cell height = font-size
 }
@@ -628,6 +672,7 @@ const asciiOut       = document.getElementById('ascii-out');
 const canvasOut      = document.getElementById('canvas-out');
 const hiddenCanvas   = document.getElementById('hidden-canvas');
 const hidCtx         = hiddenCanvas.getContext('2d', { willReadFrequently: true });
+const sourceVideoEl  = document.getElementById('source-video');
 const animIndicator  = document.getElementById('anim-indicator');
 const customColorRow = document.getElementById('custom-color-row');
 const customColorInput = document.getElementById('custom-color-input');
@@ -675,13 +720,49 @@ function initSeg(segId, pillId, onChange) {
   window.addEventListener('resize', () => { const a = seg.querySelector('.seg-opt.active'); if (a) updatePill(a); });
 }
 
+// Read the Max width input (px). Returns 0 when empty/auto. Only meaningful in canvas modes.
+function getMaxWidth() {
+  const v = parseInt(document.getElementById('maxw-input').value);
+  return (v && v > 0) ? v : 0;
+}
+
+// Show/hide Canvas rows based on current mode + whether a Max width is locked.
+function updateCanvasRows() {
+  const isShader = renderMode === 'shader';
+  const isCanvasMode = isShader || renderMode === 'pixel' || renderMode === 'heatmap';
+  const locked = isCanvasMode && getMaxWidth() > 0;
+  // Max width: only for canvas (shader/pixel/heatmap) modes
+  document.getElementById('maxw-row').style.display      = isCanvasMode ? 'flex' : 'none';
+  // Columns: ASCII always; canvas modes only when width is locked (drives detail)
+  document.getElementById('cols-row').style.display      = (!isCanvasMode || locked) ? 'flex' : 'none';
+  // Font size: ASCII only (controls display scale of text output)
+  document.getElementById('font-size-row').style.display = isCanvasMode ? 'none' : 'flex';
+  // Cell size: canvas modes only when width is NOT locked
+  document.getElementById('cell-size-row').style.display = (isCanvasMode && !locked) ? 'flex' : 'none';
+  // Shader-only tuning
+  document.getElementById('shader-text-l-row').style.display = isShader ? 'flex' : 'none';
+  document.getElementById('shader-bg-sat-row').style.display = isShader ? 'flex' : 'none';
+}
+
 initSeg('mode-seg', 'mode-pill', val => {
   renderMode = val;
-  document.getElementById('cell-size-row').style.display = val === 'pixel' ? 'flex' : 'none';
+  // Shader and Heatmap both own their colour + animation, so hide those sections.
+  const hideExtra = val === 'shader' || val === 'heatmap';
+  updateCanvasRows();
+  ['color', 'effects', 'anim'].forEach(sec => {
+    document.querySelector(`.section[data-section="${sec}"]`).style.display = hideExtra ? 'none' : '';
+  });
   canvasOut.style.display = 'none';
   asciiOut.style.display = 'block';
+  if (val === 'heatmap') startHeat(); else stopHeat();
+  updateGifAvailability();
   maybeRender();
 });
+
+let exportScale = 1;
+initSeg('scale-seg', 'scale-pill', val => { exportScale = parseInt(val) || 1; });
+
+document.getElementById('maxw-input').addEventListener('input', () => { updateCanvasRows(); maybeRender(); });
 
 initSeg('ratio-seg', 'ratio-pill', val => {
   aspectRatio = val;
@@ -717,6 +798,14 @@ fontSlider.addEventListener('input', () => {
   measureCharAspect(); maybeRender();
 });
 cellSlider.addEventListener('input', () => { cellVal.textContent = cellSlider.value+'px'; maybeRender(); });
+document.getElementById('shader-text-l').addEventListener('input', function() {
+  document.getElementById('shader-text-l-val').textContent = (this.value > 0 ? '+' : '') + this.value;
+  maybeRender();
+});
+document.getElementById('shader-bg-sat').addEventListener('input', function() {
+  document.getElementById('shader-bg-sat-val').textContent = this.value + '%';
+  maybeRender();
+});
 contSlider.addEventListener('input', () => { contVal.textContent = (contSlider.value/10).toFixed(1); maybeRender(); });
 brightSlider.addEventListener('input', () => { brightVal.textContent = brightSlider.value; maybeRender(); });
 invertTog.addEventListener('change', maybeRender);
@@ -729,7 +818,6 @@ customChars.addEventListener('input', maybeRender);
 
 function getChars() {
   if (charSetSel.value === 'custom') return customChars.value.length > 1 ? customChars.value : SETS.standard;
-  if (renderMode === 'braille') return SETS.braille;
   return SETS[charSetSel.value] || SETS.standard;
 }
 
@@ -762,14 +850,20 @@ function drawPreview() {
   if (!img) return;
 
   const containerW = previewCanvas.parentElement.clientWidth || 280;
-  const scale      = containerW / img.naturalWidth;
-  const displayH   = Math.min(img.naturalHeight * scale, 200);
+  const maxH = 260;
+  // Fit entire image within containerW × maxH, preserving aspect ratio
+  const scale    = Math.min(containerW / img.naturalWidth, maxH / img.naturalHeight);
+  const displayW = Math.round(img.naturalWidth  * scale);
+  const displayH = Math.round(img.naturalHeight * scale);
 
-  previewCanvas.width  = containerW;
+  previewCanvas.width  = displayW;
   previewCanvas.height = displayH;
+  previewCanvas.style.width  = displayW + 'px';
+  previewCanvas.style.height = displayH + 'px';
+  previewCanvas.style.maxWidth = '100%';
 
-  // Draw full image scaled to fit width
-  previewCtx.drawImage(img, 0, 0, containerW, img.naturalHeight * scale);
+  // Draw full image
+  previewCtx.drawImage(img, 0, 0, displayW, displayH);
 
   if (aspectRatio === 'original') {
     previewCanvas.classList.remove('crop-draggable');
@@ -859,7 +953,7 @@ previewCanvas.addEventListener('touchstart', e => {
 
 function handleDragMove(clientX, clientY) {
   if (!isDragging || !img) return;
-  const containerW = previewCanvas.width;
+  const containerW = previewCanvas.getBoundingClientRect().width;
   const scale = containerW / img.naturalWidth;
   const [rw, rh] = aspectRatio.split(':').map(Number);
   const targetRatio = rw / rh;
@@ -895,8 +989,9 @@ document.addEventListener('touchend', () => { isDragging = false; });
 
 // ── ASPECT RATIO / SAMPLING ───────────────────────────────────────────────────
 function getAspectDims(naturalW, naturalH, cols) {
-  // Pixel grid: cells are square, so no char-aspect correction — rows = cols * (h/w ratio)
-  const aspect = renderMode === 'pixel' ? 1.0 : CHAR_ASPECT;
+  // Canvas grids (pixel / shader / heatmap) use square cells, so no char-aspect
+  // correction — rows = cols * (h/w ratio). ASCII text uses CHAR_ASPECT.
+  const aspect = (renderMode === 'pixel' || renderMode === 'shader' || renderMode === 'heatmap') ? 1.0 : CHAR_ASPECT;
   if (aspectRatio === 'original') {
     return { cols, rows: Math.max(1, Math.round((cols * naturalH) / (naturalW * aspect))) };
   }
@@ -911,7 +1006,9 @@ function sampleImage(srcImg, cols, rows) {
   if (aspectRatio === 'original') {
     hidCtx.drawImage(srcImg, 0, 0, cols, rows);
   } else {
-    const { sx, sy, sw, sh } = getCropRect(srcImg.naturalWidth, srcImg.naturalHeight);
+    const nw = srcImg.videoWidth || srcImg.naturalWidth;
+    const nh = srcImg.videoHeight || srcImg.naturalHeight;
+    const { sx, sy, sw, sh } = getCropRect(nw, nh);
     hidCtx.drawImage(srcImg, sx, sy, sw, sh, 0, 0, cols, rows);
   }
   return hidCtx.getImageData(0, 0, cols, rows);
@@ -975,6 +1072,29 @@ function thermalColor(t) {
   return stops[lo].map((v,j) => Math.round(v+f*(stops[hi][j]-v)));
 }
 
+// Seamless cyclic thermal palette for the animated heatmap. Unlike thermalColor
+// (monotonic black→white, used by the static "thermal" colour mode), this loops:
+// the last stop equals the first, so the time-cycling phase wraps with no seam,
+// and the hot peak is a soft warm white rather than pure 255,255,255 so bright
+// cells glow instead of snapping to flat white.
+function heatCycleColor(t) {
+  const stops = [
+    [8, 10, 42],     // cold deep blue
+    [12, 48, 150],   // blue
+    [0, 150, 165],   // cyan
+    [25, 165, 55],   // green
+    [225, 200, 30],  // yellow
+    [255, 95, 10],   // orange-red (hot)
+    [255, 228, 196], // soft warm white peak
+    [196, 60, 120],  // cooling magenta
+    [70, 28, 96],     // purple
+    [8, 10, 42],     // back to start → seamless wrap
+  ];
+  t = ((t % 1) + 1) % 1;
+  const i = t * (stops.length - 1), lo = Math.floor(i), hi = Math.min(stops.length - 1, lo + 1), f = i - lo;
+  return stops[lo].map((v, j) => Math.round(v + f * (stops[hi][j] - v)));
+}
+
 function lumToChar(lum, chars) {
   return chars[Math.min(Math.floor((lum/256)*chars.length), chars.length-1)];
 }
@@ -982,7 +1102,9 @@ function lumToChar(lum, chars) {
 // ── ASCII RENDER ──────────────────────────────────────────────────────────────
 function renderASCII(srcImg, animPhase = 0) {
   const cols = parseInt(resSlider.value);
-  const { rows } = getAspectDims(srcImg.naturalWidth, srcImg.naturalHeight, cols);
+  const nw = srcImg.videoWidth || srcImg.naturalWidth;
+  const nh = srcImg.videoHeight || srcImg.naturalHeight;
+  const { rows } = getAspectDims(nw, nh, cols);
   const imageData = sampleImage(srcImg, cols, rows);
   const data = imageData.data;
   const chars = getChars();
@@ -1027,48 +1149,236 @@ function renderASCII(srcImg, animPhase = 0) {
   return { lines, colorLines, cols, rows, isPlain };
 }
 
+// ── GRID GEOMETRY (shared by shader + pixel) ──────────────────────────────────
+// When a Max width is set, Columns drives detail and cell size is derived so the
+// output is always exactly that width. Otherwise the Cell size slider drives and
+// columns fill the available viewport width.
+function gridGeometry(srcImg) {
+  const nw = srcImg.videoWidth || srcImg.naturalWidth;
+  const nh = srcImg.videoHeight || srcImg.naturalHeight;
+  const maxW = getMaxWidth();
+  let cols, cellSize;
+  if (maxW > 0) {
+    cols = Math.max(2, parseInt(resSlider.value));
+    cellSize = maxW / cols;               // fractional; tiled via rounded boundaries
+  } else {
+    cellSize = parseInt(cellSlider.value) || 10;
+    cols = Math.max(4, Math.floor((outputWrap.clientWidth - 32) / cellSize));
+  }
+  const { rows } = getAspectDims(nw, nh, cols);
+  return { cols, rows, cellSize };
+}
+
+// Integer pixel boundary of grid line `i` at fractional `cell` — guarantees
+// seamless tiling and an exact total of round(count*cell).
+function bound(i, cell) { return Math.round(i * cell); }
+
 // ── PIXEL GRID ────────────────────────────────────────────────────────────────
-function renderPixelGrid(srcImg) {
-  const cellSize = parseInt(cellSlider.value) || 10;
-  const cols = Math.max(4, Math.floor((outputWrap.clientWidth - 32) / cellSize));
-  const { rows } = getAspectDims(srcImg.naturalWidth, srcImg.naturalHeight, cols);
-  const imageData = sampleImage(srcImg, cols, rows);
-  const data = imageData.data;
+function renderPixelGrid(srcImg, opts = {}) {
+  const { canvas = canvasOut, scale = 1, forExport = false } = opts;
+  const geo = gridGeometry(srcImg);
+  const cols = geo.cols, rows = geo.rows;
+  const cell = geo.cellSize * scale;
+  const data = sampleImage(srcImg, cols, rows).data;
   const chars = getChars();
-  canvasOut.width  = cols * cellSize;
-  canvasOut.height = rows * cellSize;
-  asciiOut.style.display = 'none';
-  canvasOut.style.display = 'block';
-  const ctx = canvasOut.getContext('2d');
-  ctx.clearRect(0, 0, canvasOut.width, canvasOut.height);
-  const fontSize = Math.max(4, Math.floor(cellSize * 0.65));
-  ctx.font = `${fontSize}px 'Courier New', monospace`;
+  canvas.width  = bound(cols, cell);
+  canvas.height = bound(rows, cell);
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = `${Math.max(4, Math.round(cell * 0.65))}px 'IBM Plex Mono', 'Courier New', monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const isOrig = colorMode === 'original', isTher = colorMode === 'thermal';
 
   for (let y = 0; y < rows; y++) {
+    const y0 = bound(y, cell), y1 = bound(y + 1, cell);
     for (let x = 0; x < cols; x++) {
+      const x0 = bound(x, cell), x1 = bound(x + 1, cell);
       const idx = y*cols+x, pi = idx*4;
       const r = data[pi], g = data[pi+1], b = data[pi+2];
       const lum = processLum(0.299*r+0.587*g+0.114*b);
       const ch = lumToChar(lum, chars);
-      const cx2 = x*cellSize, cy2 = y*cellSize;
       if (isOrig) ctx.fillStyle = `rgb(${Math.floor(r*.28)},${Math.floor(g*.28)},${Math.floor(b*.28)})`;
       else if (isTher) { const tc=thermalColor(lum/255); ctx.fillStyle=`rgb(${Math.floor(tc[0]*.28)},${Math.floor(tc[1]*.28)},${Math.floor(tc[2]*.28)})`; }
       else ctx.fillStyle = '#080808';
-      ctx.fillRect(cx2, cy2, cellSize, cellSize);
+      ctx.fillRect(x0, y0, x1-x0, y1-y0);
       ctx.strokeStyle = 'rgba(255,255,255,0.035)';
-      ctx.strokeRect(cx2+.5, cy2+.5, cellSize-1, cellSize-1);
+      ctx.strokeRect(x0+.5, y0+.5, (x1-x0)-1, (y1-y0)-1);
       if (isOrig) ctx.fillStyle = `rgb(${r},${g},${b})`;
       else if (isTher) { const tc=thermalColor(lum/255); ctx.fillStyle=`rgb(${tc[0]},${tc[1]},${tc[2]})`; }
       else ctx.fillStyle = colorMode;
-      ctx.fillText(ch, cx2+cellSize/2, cy2+cellSize/2);
+      ctx.fillText(ch, (x0+x1)/2, (y0+y1)/2);
     }
   }
-  outInfo.textContent = `${cols}×${rows} · Pixel Grid · ${cellSize}px`;
-  placeholder.style.display = 'none';
+  if (!forExport) {
+    asciiOut.style.display = 'none';
+    canvasOut.style.display = 'block';
+    outInfo.textContent = `${cols}×${rows} · Pixel Grid · ${canvas.width}px`;
+    placeholder.style.display = 'none';
+    applyZoom();
+  }
 }
+
+// ── SHADER (colored pixel) ────────────────────────────────────────────────────
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  let h, s, l = (max+min)/2;
+  if (max === min) { h = s = 0; }
+  else {
+    const d = max - min;
+    s = l > 0.5 ? d/(2-max-min) : d/(max+min);
+    switch(max) {
+      case r: h = ((g-b)/d + (g<b?6:0))/6; break;
+      case g: h = ((b-r)/d + 2)/6; break;
+      case b: h = ((r-g)/d + 4)/6; break;
+    }
+  }
+  return [h*360, s*100, l*100];
+}
+function hslStr(h, s, l) {
+  return `hsl(${h.toFixed(1)},${Math.max(0,Math.min(100,s)).toFixed(1)}%,${Math.max(0,Math.min(100,l)).toFixed(1)}%)`;
+}
+
+function renderShader(srcImg, opts = {}) {
+  const { canvas = canvasOut, scale = 1, forExport = false } = opts;
+  const textShift  = parseInt(document.getElementById('shader-text-l').value);
+  const bgSat      = parseInt(document.getElementById('shader-bg-sat').value);
+  const geo        = gridGeometry(srcImg);
+  const cols = geo.cols, rows = geo.rows;
+  const cell = geo.cellSize * scale;
+  const chars      = getChars();
+
+  hiddenCanvas.width  = cols;
+  hiddenCanvas.height = rows;
+  if (aspectRatio === 'original') {
+    hidCtx.drawImage(srcImg, 0, 0, cols, rows);
+  } else {
+    const nw = srcImg.videoWidth || srcImg.naturalWidth;
+    const nh = srcImg.videoHeight || srcImg.naturalHeight;
+    const { sx, sy, sw, sh } = getCropRect(nw, nh);
+    hidCtx.drawImage(srcImg, sx, sy, sw, sh, 0, 0, cols, rows);
+  }
+  const data = hidCtx.getImageData(0, 0, cols, rows).data;
+
+  canvas.width  = bound(cols, cell);
+  canvas.height = bound(rows, cell);
+
+  const ctx = canvas.getContext('2d');
+  ctx.font         = `${Math.max(4, Math.round(cell * 0.8))}px 'IBM Plex Mono', 'Courier New', monospace`;
+  ctx.textAlign    = 'center';
+  ctx.textBaseline = 'middle';
+
+  for (let y = 0; y < rows; y++) {
+    const y0 = bound(y, cell), y1 = bound(y + 1, cell);
+    for (let x = 0; x < cols; x++) {
+      const x0 = bound(x, cell), x1 = bound(x + 1, cell);
+      const idx = y*cols+x, pi = idx*4;
+      const r = data[pi], g = data[pi+1], b = data[pi+2];
+      const brightness = processLum(0.299*r + 0.587*g + 0.114*b) / 255;
+      const ch = lumToChar(brightness * 255, chars);
+
+      const [h, s, l] = rgbToHsl(r, g, b);
+      const adjS = s * bgSat / 100;
+
+      ctx.fillStyle = hslStr(h, adjS, l);
+      ctx.fillRect(x0, y0, x1-x0, y1-y0);
+
+      if (ch !== ' ') {
+        const textL = Math.max(0, Math.min(100, l + textShift));
+        ctx.fillStyle = hslStr(h, adjS, textL);
+        ctx.fillText(ch, (x0+x1)/2, (y0+y1)/2);
+      }
+    }
+  }
+  if (!forExport) {
+    asciiOut.style.display  = 'none';
+    canvasOut.style.display = 'block';
+    outInfo.textContent = `${cols}×${rows} · Shader · ${canvas.width}px`;
+    placeholder.style.display = 'none';
+    applyZoom();
+  }
+}
+
+// ── HEATMAP (cycling thermal colorization) ─────────────────────────────────────
+// Canvas mode: each cell gets a thermal colour from its brightness, but the
+// palette lookup is offset by a time-based phase so the colours flow over time —
+// like https://shaders.paper.design/heatmap. Glyphs come from the active ramp.
+const HEAT_PERIOD = 7000; // ms for one full palette cycle
+function nowHeatPhase() { return (performance.now() % HEAT_PERIOD) / HEAT_PERIOD * Math.PI * 2; }
+
+function renderHeatmap(srcImg, opts = {}) {
+  const { canvas = canvasOut, scale = 1, forExport = false, phase = 0 } = opts;
+  const geo   = gridGeometry(srcImg);
+  const cols  = geo.cols, rows = geo.rows;
+  const cell  = geo.cellSize * scale;
+  const chars = getChars();
+
+  hiddenCanvas.width  = cols;
+  hiddenCanvas.height = rows;
+  if (aspectRatio === 'original') {
+    hidCtx.drawImage(srcImg, 0, 0, cols, rows);
+  } else {
+    const nw = srcImg.videoWidth || srcImg.naturalWidth;
+    const nh = srcImg.videoHeight || srcImg.naturalHeight;
+    const { sx, sy, sw, sh } = getCropRect(nw, nh);
+    hidCtx.drawImage(srcImg, sx, sy, sw, sh, 0, 0, cols, rows);
+  }
+  const data = hidCtx.getImageData(0, 0, cols, rows).data;
+
+  canvas.width  = bound(cols, cell);
+  canvas.height = bound(rows, cell);
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font         = `${Math.max(4, Math.round(cell * 0.8))}px 'IBM Plex Mono', 'Courier New', monospace`;
+  ctx.textAlign    = 'center';
+  ctx.textBaseline = 'middle';
+
+  const off = phase / (Math.PI * 2); // 0..1 palette shift
+
+  for (let y = 0; y < rows; y++) {
+    const y0 = bound(y, cell), y1 = bound(y + 1, cell);
+    for (let x = 0; x < cols; x++) {
+      const x0 = bound(x, cell), x1 = bound(x + 1, cell);
+      const idx = y*cols+x, pi = idx*4;
+      const r = data[pi], g = data[pi+1], b = data[pi+2];
+      const lum = processLum(0.299*r + 0.587*g + 0.114*b) / 255;
+      const ch  = lumToChar(lum * 255, chars);
+
+      let t = (lum + off) % 1; if (t < 0) t += 1;
+      const tc = heatCycleColor(t);
+
+      // Dimmed thermal background for depth, brighter glyph on top.
+      ctx.fillStyle = `rgb(${Math.floor(tc[0]*0.32)},${Math.floor(tc[1]*0.32)},${Math.floor(tc[2]*0.32)})`;
+      ctx.fillRect(x0, y0, x1-x0, y1-y0);
+      if (ch !== ' ') {
+        ctx.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`;
+        ctx.fillText(ch, (x0+x1)/2, (y0+y1)/2);
+      }
+    }
+  }
+  if (!forExport) {
+    asciiOut.style.display  = 'none';
+    canvasOut.style.display = 'block';
+    outInfo.textContent = `${cols}×${rows} · Heatmap · ${canvas.width}px`;
+    placeholder.style.display = 'none';
+    applyZoom();
+  }
+}
+
+// Continuous cycle driver for still images. Videos cycle via the video loop
+// (which passes the same phase), so this only runs when there's no video.
+let heatRaf = null;
+function startHeat() {
+  if (heatRaf || videoSrc || !img) return;
+  function tick() {
+    if (renderMode !== 'heatmap' || !img) { heatRaf = null; return; }
+    render(nowHeatPhase());
+    heatRaf = requestAnimationFrame(tick);
+  }
+  heatRaf = requestAnimationFrame(tick);
+}
+function stopHeat() { if (heatRaf) { cancelAnimationFrame(heatRaf); heatRaf = null; } }
 
 // ── DISPLAY ───────────────────────────────────────────────────────────────────
 function displayASCII({ lines, colorLines, cols, rows, isPlain }) {
@@ -1083,13 +1393,37 @@ function displayASCII({ lines, colorLines, cols, rows, isPlain }) {
   outInfo.textContent = `${cols}×${rows} chars`;
 }
 
-// ── MAIN RENDER ───────────────────────────────────────────────────────────────
-function render(animPhase = 0) {
-  if (!img) return;
-  if (renderMode === 'pixel') renderPixelGrid(img);
-  else displayASCII(renderASCII(img, animPhase));
+// ── ZOOM ──────────────────────────────────────────────────────────────────────
+function applyZoom() {
+  const z = document.getElementById('zoom-sel').value;
+  if (z === 'fit') {
+    // Scale down to fit within the viewport in BOTH dimensions, preserving aspect ratio
+    canvasOut.style.width     = 'auto';
+    canvasOut.style.height    = 'auto';
+    canvasOut.style.maxWidth  = '100%';
+    canvasOut.style.maxHeight = '100%';
+  } else {
+    const f = parseFloat(z);
+    canvasOut.style.maxWidth  = 'none';
+    canvasOut.style.maxHeight = 'none';
+    canvasOut.style.width  = Math.round(canvasOut.width  * f) + 'px';
+    canvasOut.style.height = Math.round(canvasOut.height * f) + 'px';
+  }
 }
-function maybeRender() { if (liveCheck.checked && img) render(); }
+document.getElementById('zoom-sel').addEventListener('change', applyZoom);
+
+// ── MAIN RENDER ───────────────────────────────────────────────────────────────
+function currentSource() { return videoSrc || img; }
+
+function render(animPhase = 0) {
+  const src = currentSource();
+  if (!src) return;
+  if (renderMode === 'shader') renderShader(src);
+  else if (renderMode === 'pixel') renderPixelGrid(src);
+  else if (renderMode === 'heatmap') renderHeatmap(src, { phase: animPhase });
+  else displayASCII(renderASCII(src, animPhase));
+}
+function maybeRender() { if (liveCheck.checked && currentSource()) render(); }
 
 // ── ANIMATION ────────────────────────────────────────────────────────────────
 // Phase is always normalised to [0, 2π) over exactly `totalFrames` steps so
@@ -1099,7 +1433,23 @@ function animPhaseFor(tick) {
   return ((tick % total) / total) * Math.PI * 2;
 }
 
-animToggle.addEventListener('change', () => { animToggle.checked ? startAnim() : stopAnim(); });
+animToggle.addEventListener('change', () => { animToggle.checked ? startAnim() : stopAnim(); updateGifAvailability(); });
+
+// GIF only makes sense when frames actually differ: animation on, or a video source.
+function isAnimated() {
+  if (videoSrc) return true;          // video re-renders every frame in any mode
+  if (renderMode === 'heatmap') return true; // thermal palette always cycles
+  // The anim toggle only drives ASCII renders; pixel & shader ignore animPhase
+  return animToggle.checked && renderMode === 'ascii';
+}
+function updateGifAvailability() {
+  const ok = isAnimated() && !!currentSource();
+  const btn = document.getElementById('export-gif');
+  btn.disabled = !ok;
+  btn.style.opacity = ok ? '1' : '0.35';
+  btn.style.cursor = ok ? 'pointer' : 'not-allowed';
+  btn.title = ok ? 'Export animated GIF' : 'Turn on Animation (or load a video) to export a GIF';
+}
 function startAnim() {
   if (!img) return;
   animRunning = true;
@@ -1124,8 +1474,44 @@ function stopAnim() {
   if (img) render(0);
 }
 
-// ── IMAGE LOAD ────────────────────────────────────────────────────────────────
+// ── VIDEO LOOP ────────────────────────────────────────────────────────────────
+function startVideoLoop() {
+  stopVideoLoop();
+  function tick() {
+    if (!videoSrc || videoSrc.paused || videoSrc.ended) { videoRaf = requestAnimationFrame(tick); return; }
+    render(renderMode === 'heatmap' ? nowHeatPhase() : 0);
+    videoRaf = requestAnimationFrame(tick);
+  }
+  videoRaf = requestAnimationFrame(tick);
+}
+function stopVideoLoop() {
+  if (videoRaf) { cancelAnimationFrame(videoRaf); videoRaf = null; }
+  if (sourceVideoEl && !sourceVideoEl.paused) sourceVideoEl.pause();
+}
+
+// ── IMAGE / VIDEO LOAD ────────────────────────────────────────────────────────
 function loadImage(file) {
+  stopVideoLoop();
+  const url = URL.createObjectURL(file);
+
+  if (file.type.startsWith('video/')) {
+    img = null;
+    sourceVideoEl.src = url;
+    sourceVideoEl.onloadeddata = () => {
+      videoSrc = sourceVideoEl;
+      cropOffsetX = 0.5; cropOffsetY = 0.5;
+      dropZone.classList.remove('empty'); dropZone.classList.add('loaded');
+      dropEmpty.style.display = 'none'; dropLoaded.style.display = 'block';
+      previewFilename.textContent = file.name;
+      stopAnim();
+      updateGifAvailability();
+      sourceVideoEl.play();
+      startVideoLoop();
+    };
+    return;
+  }
+
+  videoSrc = null;
   const reader = new FileReader();
   reader.onload = e => {
     const image = new Image();
@@ -1133,17 +1519,17 @@ function loadImage(file) {
       img = image;
       cropOffsetX = 0.5;
       cropOffsetY = 0.5;
-      // Switch drop zone to loaded state
       dropZone.classList.remove('empty');
       dropZone.classList.add('loaded');
       dropEmpty.style.display = 'none';
       dropLoaded.style.display = 'block';
       previewFilename.textContent = file.name;
-      // Draw preview after layout paint
       requestAnimationFrame(() => { requestAnimationFrame(drawPreview); });
       stopAnim();
+      updateGifAvailability();
       render();
-      if (animToggle.checked) startAnim();
+      if (renderMode === 'heatmap') startHeat();
+      else if (animToggle.checked) startAnim();
     };
     image.src = e.target.result;
   };
@@ -1152,7 +1538,11 @@ function loadImage(file) {
 
 function resetImage() {
   img = null;
+  videoSrc = null;
+  stopVideoLoop();
+  sourceVideoEl.src = '';
   stopAnim();
+  stopHeat();
   dropZone.classList.remove('loaded');
   dropZone.classList.add('empty');
   dropEmpty.style.display = '';
@@ -1165,6 +1555,7 @@ function resetImage() {
   cropOffsetX = 0.5;
   cropOffsetY = 0.5;
   fileInput.value = '';
+  updateGifAvailability();
 }
 
 // Drop zone interactions
@@ -1178,7 +1569,7 @@ dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
 dropZone.addEventListener('drop', e => {
   e.preventDefault(); dropZone.classList.remove('over');
   const f = e.dataTransfer.files[0];
-  if (f && f.type.startsWith('image/')) loadImage(f);
+  if (f && (f.type.startsWith('image/') || f.type.startsWith('video/'))) loadImage(f);
 });
 resetBtn.addEventListener('click', e => { e.stopPropagation(); resetImage(); });
 
@@ -1188,7 +1579,18 @@ document.addEventListener('paste', e => {
   }
 });
 
-renderBtn.addEventListener('click', () => { if (img) render(); });
+renderBtn.addEventListener('click', () => { if (currentSource()) render(); });
+
+// "Render" is a manual trigger only meaningful when Live auto-render is OFF.
+function updateRenderBtn() {
+  const on = liveCheck.checked;
+  renderBtn.disabled = on;
+  renderBtn.style.opacity = on ? '0.35' : '1';
+  renderBtn.style.cursor = on ? 'not-allowed' : 'pointer';
+  renderBtn.title = on ? 'Live render is on — changes apply automatically' : 'Render with current settings';
+}
+liveCheck.addEventListener('change', () => { updateRenderBtn(); maybeRender(); });
+updateRenderBtn();
 
 // ── EXPORT TXT ────────────────────────────────────────────────────────────────
 document.getElementById('export-txt').addEventListener('click', () => {
@@ -1198,22 +1600,32 @@ document.getElementById('export-txt').addEventListener('click', () => {
 
 // ── EXPORT PNG ────────────────────────────────────────────────────────────────
 document.getElementById('export-png').addEventListener('click', () => {
-  if (!img) return alert('Load an image first.');
-  if (renderMode === 'pixel') { canvasOut.toBlob(b => dlBlob(b,'ascii-art-pixel.png')); return; }
+  const src = currentSource();
+  if (!src) return alert('Load an image first.');
+  if (renderMode === 'pixel' || renderMode === 'shader' || renderMode === 'heatmap') {
+    const off = document.createElement('canvas');
+    if (renderMode === 'shader')       renderShader(src, { canvas: off, scale: exportScale, forExport: true });
+    else if (renderMode === 'heatmap') renderHeatmap(src, { canvas: off, scale: exportScale, forExport: true, phase: nowHeatPhase() });
+    else                               renderPixelGrid(src, { canvas: off, scale: exportScale, forExport: true });
+    const tag = exportScale > 1 ? `@${exportScale}x` : '';
+    const base = renderMode === 'shader' ? 'halftone-shader' : renderMode === 'heatmap' ? 'halftone-heatmap' : 'ascii-art-pixel';
+    off.toBlob(b => dlBlob(b, base + tag + '.png'));
+    return;
+  }
   if (!asciiLines.length) return alert('Render an image first.');
-  const fs=parseInt(fontSlider.value)||6, lh=Math.ceil(fs*1.22), cw=fs*0.601;
+  const fs=(parseInt(fontSlider.value)||6)*exportScale, lh=Math.ceil(fs*1.22), cw=fs*0.601;
   const cols=asciiLines[0].length, rows=asciiLines.length;
   const offC=document.createElement('canvas');
   offC.width=Math.ceil(cols*cw); offC.height=rows*lh;
   const offCtx=offC.getContext('2d');
   offCtx.fillStyle=invertTog.checked?'#d8d8d0':'#0d0d0d';
   offCtx.fillRect(0,0,offC.width,offC.height);
-  offCtx.font=`${fs}px 'Courier New',monospace`;
+  offCtx.font=`${fs}px 'IBM Plex Mono','Courier New',monospace`;
   offCtx.textBaseline='top';
   const isOrig=colorMode==='original', isTher=colorMode==='thermal';
   if (isOrig||isTher) {
     const sc=document.createElement('canvas'); sc.width=cols; sc.height=rows;
-    const sCtx=sc.getContext('2d'); sCtx.drawImage(img,0,0,cols,rows);
+    const sCtx=sc.getContext('2d'); sCtx.drawImage(currentSource(),0,0,cols,rows);
     const sd=sCtx.getImageData(0,0,cols,rows).data;
     asciiLines.forEach((line,y)=>[...line].forEach((ch,x)=>{
       const i=(y*cols+x)*4, lum=(0.299*sd[i]+0.587*sd[i+1]+0.114*sd[i+2])/255;
@@ -1243,15 +1655,16 @@ async function resolveGifWorker() {
 
 // ── EXPORT GIF ────────────────────────────────────────────────────────────────
 document.getElementById('export-gif').addEventListener('click', async () => {
-  if (!img) return alert('Load an image first.');
+  if (!currentSource()) return alert('Load an image first.');
+  if (!isAnimated()) return alert('Nothing is animated — turn on Animation or load a video to export a GIF.');
   if (typeof GIF === 'undefined') return alert('GIF library unavailable — check network.');
 
   const totalFrames = parseInt(framesSlider.value);
   const delay       = parseInt(animSpeedSl.value);
-  const fs  = parseInt(fontSlider.value) || 6;
+  const fs  = (parseInt(fontSlider.value) || 6) * exportScale;
   // Measure actual character dimensions — same values the live renderer uses
   const mc  = document.createElement('canvas').getContext('2d');
-  mc.font   = `${fs}px 'Courier New', monospace`;
+  mc.font   = `${fs}px 'IBM Plex Mono', 'Courier New', monospace`;
   const cw  = mc.measureText('W').width;   // actual glyph width
   const lh  = fs;                           // line-height:1 → cell height = font-size
 
@@ -1274,11 +1687,11 @@ document.getElementById('export-gif').addEventListener('click', async () => {
     // Use the exact same phase formula as the live animation
     const phase = (f / totalFrames) * Math.PI * 2;
 
-    if (renderMode === 'pixel') {
-      renderPixelGrid(img);
+    if (renderMode === 'pixel' || renderMode === 'shader' || renderMode === 'heatmap') {
       const fc = document.createElement('canvas');
-      fc.width = canvasOut.width; fc.height = canvasOut.height;
-      fc.getContext('2d').drawImage(canvasOut, 0, 0);
+      if (renderMode === 'shader')       renderShader(currentSource(), { canvas: fc, scale: exportScale, forExport: true });
+      else if (renderMode === 'heatmap') renderHeatmap(currentSource(), { canvas: fc, scale: exportScale, forExport: true, phase });
+      else renderPixelGrid(currentSource(), { canvas: fc, scale: exportScale, forExport: true });
       frames.push(fc);
     } else {
       const res   = renderASCII(img, phase);   // same phase, no extra ×2
@@ -1290,7 +1703,7 @@ document.getElementById('export-gif').addEventListener('click', async () => {
       const fCtx  = fc.getContext('2d');
       fCtx.fillStyle = bgCol;
       fCtx.fillRect(0, 0, fc.width, fc.height);
-      fCtx.font         = `${fs}px 'Courier New', monospace`;
+      fCtx.font         = `${fs}px 'IBM Plex Mono', 'Courier New', monospace`;
       fCtx.textBaseline = 'top';
 
       if (isOrig || isTher) {
@@ -1353,6 +1766,16 @@ document.getElementById('export-gif').addEventListener('click', async () => {
 
 // ── INIT ──────────────────────────────────────────────────────────────────────
 measureCharAspect(); // measure before first render
+updateGifAvailability();
+
+// Re-measure + re-render once the IBM Plex Mono webfont finishes loading, so the
+// first canvas render doesn't fall back to Courier metrics.
+if (document.fonts && document.fonts.load) {
+  document.fonts.load("16px 'IBM Plex Mono'").then(() => {
+    measureCharAspect();
+    if (currentSource()) render();
+  }).catch(() => {});
+}
 
 // ── UTIL ──────────────────────────────────────────────────────────────────────
 function dlBlob(blob, name) {
