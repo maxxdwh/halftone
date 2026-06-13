@@ -49,6 +49,7 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
 /* ─── ASCII / Canvas output ─────────────────────────────────────────────── */
 #ascii-out { font-family: var(--font-mono); white-space: pre; line-height: 1; letter-spacing: 0; font-size: 6px; color: var(--accent); display: block; }
 #canvas-out { display: none; image-rendering: pixelated; }
+#gl-out { display: none; }
 #hidden-canvas { display: none; }
 
 /* ─── Effects overlays ──────────────────────────────────────────────────── */
@@ -462,6 +463,66 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
         </div>
       </div>
 
+      <!-- 7b. POST-FX (GPU post-processing — shown for canvas render modes) -->
+      <div class="section open" data-section="postfx" style="display:none">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>Post-FX</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="section-inner">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Bloom</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="fx-bloom" min="0" max="100" value="0" style="flex:1" />
+                <span class="ctrl-value" id="fx-bloom-val">0</span>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Aberration</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="fx-aberr" min="0" max="100" value="0" style="flex:1" />
+                <span class="ctrl-value" id="fx-aberr-val">0</span>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Vignette</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="fx-vig" min="0" max="100" value="0" style="flex:1" />
+                <span class="ctrl-value" id="fx-vig-val">0</span>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Grain</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="fx-grain" min="0" max="100" value="0" style="flex:1" />
+                <span class="ctrl-value" id="fx-grain-val">0</span>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Scanlines</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="fx-scan" min="0" max="100" value="0" style="flex:1" />
+                <span class="ctrl-value" id="fx-scan-val">0</span>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Lens warp</span>
+              <div class="ctrl-right" style="gap:4px">
+                <input type="range" class="dial-slider" id="fx-warp" min="0" max="100" value="0" style="flex:1" />
+                <span class="ctrl-value" id="fx-warp-val">0</span>
+              </div>
+            </div>
+            <div class="ctrl-row" style="height:auto;padding:2px 6px 0">
+              <button class="pill-btn" id="fx-reset" style="width:100%;justify-content:center">Reset Post-FX</button>
+            </div>
+            <div id="fx-unavailable" style="display:none;font-size:10.5px;color:var(--text-3);padding:4px 6px;line-height:1.4">
+              WebGL unavailable — Post-FX disabled in this browser.
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 8. ANIMATION -->
       <div class="section" data-section="anim">
         <div class="section-header" onclick="toggleSection(this)">
@@ -578,6 +639,7 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
         </div>
         <pre id="ascii-out"></pre>
         <canvas id="canvas-out"></canvas>
+        <canvas id="gl-out"></canvas>
       </div>
     </main>
 
@@ -677,6 +739,14 @@ const animIndicator  = document.getElementById('anim-indicator');
 const customColorRow = document.getElementById('custom-color-row');
 const customColorInput = document.getElementById('custom-color-input');
 const customColorHex = document.getElementById('custom-color-hex');
+const glOut          = document.getElementById('gl-out');
+const fxBloom        = document.getElementById('fx-bloom');
+const fxAberr        = document.getElementById('fx-aberr');
+const fxVig          = document.getElementById('fx-vig');
+const fxGrain        = document.getElementById('fx-grain');
+const fxScan         = document.getElementById('fx-scan');
+const fxWarp         = document.getElementById('fx-warp');
+const fxResetBtn     = document.getElementById('fx-reset');
 
 // ── SECTION COLLAPSE ──────────────────────────────────────────────────────────
 function toggleSection(header) {
@@ -752,7 +822,13 @@ initSeg('mode-seg', 'mode-pill', val => {
   ['color', 'effects', 'anim'].forEach(sec => {
     document.querySelector(`.section[data-section="${sec}"]`).style.display = hideExtra ? 'none' : '';
   });
+  // Post-FX is a screen-space pass over the canvas render modes only.
+  const isCanvasMode = val === 'shader' || val === 'pixel' || val === 'heatmap';
+  document.querySelector('.section[data-section="postfx"]').style.display = isCanvasMode ? '' : 'none';
+  if (isCanvasMode && !PostFX.available()) document.getElementById('fx-unavailable').style.display = 'block';
+  if (!isCanvasMode) stopFxLoop();
   canvasOut.style.display = 'none';
+  glOut.style.display = 'none';
   asciiOut.style.display = 'block';
   if (val === 'heatmap') startHeat(); else stopHeat();
   updateGifAvailability();
@@ -815,6 +891,20 @@ framesSlider.addEventListener('input', () => { framesVal.textContent = framesSli
 animSpeedSl.addEventListener('input', () => { animSpeedVal.textContent = animSpeedSl.value+'ms'; });
 charSetSel.addEventListener('change', () => { customRow.style.display = charSetSel.value === 'custom' ? 'flex' : 'none'; maybeRender(); });
 customChars.addEventListener('input', maybeRender);
+
+// ── POST-FX SLIDERS ─────────────────────────────────────────────────────────────
+[ [fxBloom, 'fx-bloom-val'], [fxAberr, 'fx-aberr-val'], [fxVig, 'fx-vig-val'],
+  [fxGrain, 'fx-grain-val'], [fxScan, 'fx-scan-val'], [fxWarp, 'fx-warp-val'] ]
+  .forEach(([sl, valId]) => {
+    const out = document.getElementById(valId);
+    sl.addEventListener('input', () => { out.textContent = sl.value; updateGifAvailability(); maybeRender(); });
+  });
+fxResetBtn.addEventListener('click', () => {
+  [ [fxBloom, 'fx-bloom-val'], [fxAberr, 'fx-aberr-val'], [fxVig, 'fx-vig-val'],
+    [fxGrain, 'fx-grain-val'], [fxScan, 'fx-scan-val'], [fxWarp, 'fx-warp-val'] ]
+    .forEach(([sl, valId]) => { sl.value = 0; document.getElementById(valId).textContent = '0'; });
+  maybeRender();
+});
 
 function getChars() {
   if (charSetSel.value === 'custom') return customChars.value.length > 1 ? customChars.value : SETS.standard;
@@ -1384,6 +1474,7 @@ function stopHeat() { if (heatRaf) { cancelAnimationFrame(heatRaf); heatRaf = nu
 function displayASCII({ lines, colorLines, cols, rows, isPlain }) {
   asciiOut.style.display = 'block';
   canvasOut.style.display = 'none';
+  glOut.style.display = 'none';
   asciiOut.style.fontSize = fontSlider.value + 'px';
   asciiOut.style.lineHeight = '1';
   if (isPlain) { asciiOut.textContent = lines.join('\n'); asciiOut.style.color = colorMode; }
@@ -1395,22 +1486,262 @@ function displayASCII({ lines, colorLines, cols, rows, isPlain }) {
 
 // ── ZOOM ──────────────────────────────────────────────────────────────────────
 function applyZoom() {
+  const cvs = displayCanvas;
   const z = document.getElementById('zoom-sel').value;
   if (z === 'fit') {
     // Scale down to fit within the viewport in BOTH dimensions, preserving aspect ratio
-    canvasOut.style.width     = 'auto';
-    canvasOut.style.height    = 'auto';
-    canvasOut.style.maxWidth  = '100%';
-    canvasOut.style.maxHeight = '100%';
+    cvs.style.width     = 'auto';
+    cvs.style.height    = 'auto';
+    cvs.style.maxWidth  = '100%';
+    cvs.style.maxHeight = '100%';
   } else {
     const f = parseFloat(z);
-    canvasOut.style.maxWidth  = 'none';
-    canvasOut.style.maxHeight = 'none';
-    canvasOut.style.width  = Math.round(canvasOut.width  * f) + 'px';
-    canvasOut.style.height = Math.round(canvasOut.height * f) + 'px';
+    cvs.style.maxWidth  = 'none';
+    cvs.style.maxHeight = 'none';
+    cvs.style.width  = Math.round(cvs.width  * f) + 'px';
+    cvs.style.height = Math.round(cvs.height * f) + 'px';
   }
 }
 document.getElementById('zoom-sel').addEventListener('change', applyZoom);
+
+// ── POST-PROCESSING (WebGL) ────────────────────────────────────────────────────
+// A single full-screen fragment-shader pass — in the spirit of treating
+// post-processing as a creative medium (Maxime Heckel). The current canvas
+// render mode (shader / pixel / heatmap) is drawn to an offscreen base canvas,
+// uploaded as a texture, and run through a chain of classic screen-space
+// effects: lens warp → chromatic aberration → bloom → scanlines → vignette →
+// film grain. Each effect is a uniform; 0 means "off".
+const FX_BASE = document.createElement('canvas'); // offscreen base (the rendered cells)
+let displayCanvas = canvasOut;                     // canvas currently shown (for zoom)
+
+const PostFX = (() => {
+  let gl = null, prog = null, tex = null, buf = null, loc = {}, ready = false, failed = false;
+
+  const VS = `attribute vec2 p; varying vec2 vUv;
+    void main(){ vUv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
+
+  const FS = `precision highp float;
+    varying vec2 vUv;
+    uniform sampler2D uTex;
+    uniform vec2  uTexel;      // 1 / resolution
+    uniform vec2  uRes;
+    uniform float uTime;
+    uniform float uAberration; // 0..1
+    uniform float uBloom;      // 0..1
+    uniform float uVignette;   // 0..1
+    uniform float uGrain;      // 0..1
+    uniform float uScan;       // 0..1
+    uniform float uWarp;       // 0..1
+
+    float hash(vec2 p){
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    void main(){
+      vec2 uv = vUv;
+      vec2 c  = uv - 0.5;
+
+      // Barrel / lens warp
+      if (uWarp > 0.0) {
+        float r2 = dot(c, c);
+        uv = 0.5 + c * (1.0 + r2 * uWarp * 0.8);
+      }
+
+      // Outside the frame after warping → black bezel
+      float bezel = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+
+      vec2 dir = uv - 0.5;
+      vec3 col;
+      // Chromatic aberration — split R/B radially outward from centre
+      if (uAberration > 0.0) {
+        vec2 off = dir * uAberration * 0.04;
+        col.r = texture2D(uTex, uv + off).r;
+        col.g = texture2D(uTex, uv).g;
+        col.b = texture2D(uTex, uv - off).b;
+      } else {
+        col = texture2D(uTex, uv).rgb;
+      }
+
+      // Bloom — cheap bright-pass ring blur, added back additively
+      if (uBloom > 0.0) {
+        vec3 sum = vec3(0.0);
+        for (int i = 0; i < 12; i++) {
+          float a = float(i) / 12.0 * 6.2831853;
+          vec2 d = vec2(cos(a), sin(a));
+          for (int j = 1; j <= 3; j++) {
+            vec2 o = d * uTexel * float(j) * 2.5;
+            vec3 s = texture2D(uTex, uv + o).rgb;
+            float b = max(0.0, max(max(s.r, s.g), s.b) - 0.55);
+            sum += s * b;
+          }
+        }
+        col += sum / 36.0 * uBloom * 4.0;
+      }
+
+      // Scanlines (fixed visual density, independent of resolution)
+      if (uScan > 0.0) {
+        float sl = 0.5 + 0.5 * sin(uv.y * 320.0 * 3.14159);
+        col *= mix(1.0, sl, uScan * 0.7);
+      }
+
+      // Vignette
+      if (uVignette > 0.0) {
+        float v = smoothstep(0.85, 0.25, length(c));
+        col *= mix(1.0, v, uVignette);
+      }
+
+      col *= bezel;
+
+      // Film grain (animated)
+      if (uGrain > 0.0) {
+        float n = hash(uv * uRes + fract(uTime) * 100.0);
+        col += (n - 0.5) * uGrain * 0.5;
+      }
+
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`;
+
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.warn('PostFX shader error:', gl.getShaderInfoLog(sh));
+      return null;
+    }
+    return sh;
+  }
+
+  function init() {
+    if (ready) return true;
+    if (failed) return false;
+    try {
+      gl = glOut.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: false })
+        || glOut.getContext('experimental-webgl', { preserveDrawingBuffer: true });
+    } catch (e) { gl = null; }
+    if (!gl) { failed = true; return false; }
+    const vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) { failed = true; return false; }
+    prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { failed = true; return false; }
+    buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+    tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    ['uTex','uTexel','uRes','uTime','uAberration','uBloom','uVignette','uGrain','uScan','uWarp']
+      .forEach(n => loc[n] = gl.getUniformLocation(prog, n));
+    loc.p = gl.getAttribLocation(prog, 'p');
+    ready = true;
+    return true;
+  }
+
+  function available() { return init(); }
+
+  function draw(src, prm, time) {
+    if (!init()) return false;
+    const w = src.width, h = src.height;
+    if (glOut.width !== w || glOut.height !== h) { glOut.width = w; glOut.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(loc.p);
+    gl.vertexAttribPointer(loc.p, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.uniform1i(loc.uTex, 0);
+    gl.uniform2f(loc.uTexel, 1 / w, 1 / h);
+    gl.uniform2f(loc.uRes, w, h);
+    gl.uniform1f(loc.uTime, time);
+    gl.uniform1f(loc.uAberration, prm.aberration);
+    gl.uniform1f(loc.uBloom, prm.bloom);
+    gl.uniform1f(loc.uVignette, prm.vignette);
+    gl.uniform1f(loc.uGrain, prm.grain);
+    gl.uniform1f(loc.uScan, prm.scan);
+    gl.uniform1f(loc.uWarp, prm.warp);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    return true;
+  }
+
+  return { available, draw };
+})();
+
+function fxParams() {
+  return {
+    bloom:      parseFloat(fxBloom.value) / 100,
+    aberration: parseFloat(fxAberr.value) / 100,
+    vignette:   parseFloat(fxVig.value)   / 100,
+    grain:      parseFloat(fxGrain.value) / 100,
+    scan:       parseFloat(fxScan.value)  / 100,
+    warp:       parseFloat(fxWarp.value)  / 100,
+  };
+}
+// Any non-zero slider means the post-processing pass should run.
+function postFxActive() {
+  return parseFloat(fxBloom.value) + parseFloat(fxAberr.value) + parseFloat(fxVig.value)
+       + parseFloat(fxGrain.value) + parseFloat(fxScan.value) + parseFloat(fxWarp.value) > 0;
+}
+// Post-FX only applies to the canvas render modes (shader / pixel / heatmap).
+function fxCanvasMode() { return renderMode === 'shader' || renderMode === 'pixel' || renderMode === 'heatmap'; }
+function fxEnabled() { return fxCanvasMode() && postFxActive() && PostFX.available(); }
+
+// Render the active canvas mode into a target canvas (the cells, pre-Post-FX).
+function renderBase(src, phase, scale, target) {
+  const opts = { canvas: target, scale, forExport: true };
+  if (renderMode === 'shader')       renderShader(src, opts);
+  else if (renderMode === 'heatmap') renderHeatmap(src, Object.assign(opts, { phase }));
+  else                               renderPixelGrid(src, opts);
+}
+
+// Live Post-FX render: cells → FX_BASE → shader → #gl-out.
+function renderFX(src, phase) {
+  renderBase(src, phase, 1, FX_BASE);
+  PostFX.draw(FX_BASE, fxParams(), performance.now() / 1000);
+  asciiOut.style.display  = 'none';
+  canvasOut.style.display = 'none';
+  glOut.style.display     = 'block';
+  displayCanvas = glOut;
+  const name = renderMode === 'shader' ? 'Shader' : renderMode === 'pixel' ? 'Pixel Grid' : 'Heatmap';
+  outInfo.textContent = `${FX_BASE.width}×${FX_BASE.height}px · ${name} · Post-FX`;
+  placeholder.style.display = 'none';
+  applyZoom();
+  ensureFxLoop();
+}
+
+// Build a post-processed canvas for export (any scale), copied out of WebGL
+// into a fresh 2D canvas so it survives the next draw.
+function exportFXCanvas(src, phase, scale, time) {
+  renderBase(src, phase, scale, FX_BASE);
+  PostFX.draw(FX_BASE, fxParams(), time == null ? performance.now() / 1000 : time);
+  const out = document.createElement('canvas');
+  out.width = glOut.width; out.height = glOut.height;
+  out.getContext('2d').drawImage(glOut, 0, 0);
+  return out;
+}
+
+// Grain is time-dependent, so still images need their own RAF to keep it alive.
+// Video and the cycling heatmap already re-render every frame, so they don't.
+let fxRaf = null;
+function fxNeedsAnim() {
+  return fxEnabled() && parseFloat(fxGrain.value) > 0 && !videoSrc
+      && renderMode !== 'heatmap' && !!img;
+}
+function fxTick() {
+  if (!fxNeedsAnim()) { fxRaf = null; return; }
+  PostFX.draw(FX_BASE, fxParams(), performance.now() / 1000);
+  fxRaf = requestAnimationFrame(fxTick);
+}
+function ensureFxLoop() { if (fxNeedsAnim() && !fxRaf) fxRaf = requestAnimationFrame(fxTick); }
+function stopFxLoop()   { if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = null; } }
 
 // ── MAIN RENDER ───────────────────────────────────────────────────────────────
 function currentSource() { return videoSrc || img; }
@@ -1418,6 +1749,11 @@ function currentSource() { return videoSrc || img; }
 function render(animPhase = 0) {
   const src = currentSource();
   if (!src) return;
+  if (fxEnabled()) { renderFX(src, animPhase); return; }
+  // Non-Post-FX paths render directly; make sure the GL canvas is hidden.
+  stopFxLoop();
+  glOut.style.display = 'none';
+  displayCanvas = canvasOut;
   if (renderMode === 'shader') renderShader(src);
   else if (renderMode === 'pixel') renderPixelGrid(src);
   else if (renderMode === 'heatmap') renderHeatmap(src, { phase: animPhase });
@@ -1439,6 +1775,8 @@ animToggle.addEventListener('change', () => { animToggle.checked ? startAnim() :
 function isAnimated() {
   if (videoSrc) return true;          // video re-renders every frame in any mode
   if (renderMode === 'heatmap') return true; // thermal palette always cycles
+  // Animated film grain makes a canvas-mode still worth exporting as a GIF.
+  if (fxEnabled() && parseFloat(fxGrain.value) > 0) return true;
   // The anim toggle only drives ASCII renders; pixel & shader ignore animPhase
   return animToggle.checked && renderMode === 'ascii';
 }
@@ -1543,12 +1881,15 @@ function resetImage() {
   sourceVideoEl.src = '';
   stopAnim();
   stopHeat();
+  stopFxLoop();
   dropZone.classList.remove('loaded');
   dropZone.classList.add('empty');
   dropEmpty.style.display = '';
   dropLoaded.style.display = 'none';
   asciiOut.textContent = '';
   canvasOut.style.display = 'none';
+  glOut.style.display = 'none';
+  displayCanvas = canvasOut;
   placeholder.style.display = 'flex';
   outInfo.textContent = 'No image loaded';
   asciiLines = [];
@@ -1603,10 +1944,16 @@ document.getElementById('export-png').addEventListener('click', () => {
   const src = currentSource();
   if (!src) return alert('Load an image first.');
   if (renderMode === 'pixel' || renderMode === 'shader' || renderMode === 'heatmap') {
-    const off = document.createElement('canvas');
-    if (renderMode === 'shader')       renderShader(src, { canvas: off, scale: exportScale, forExport: true });
-    else if (renderMode === 'heatmap') renderHeatmap(src, { canvas: off, scale: exportScale, forExport: true, phase: nowHeatPhase() });
-    else                               renderPixelGrid(src, { canvas: off, scale: exportScale, forExport: true });
+    let off;
+    if (fxEnabled()) {
+      off = exportFXCanvas(src, nowHeatPhase(), exportScale);
+      render(); // restore the live preview (export reused FX_BASE / gl-out)
+    } else {
+      off = document.createElement('canvas');
+      if (renderMode === 'shader')       renderShader(src, { canvas: off, scale: exportScale, forExport: true });
+      else if (renderMode === 'heatmap') renderHeatmap(src, { canvas: off, scale: exportScale, forExport: true, phase: nowHeatPhase() });
+      else                               renderPixelGrid(src, { canvas: off, scale: exportScale, forExport: true });
+    }
     const tag = exportScale > 1 ? `@${exportScale}x` : '';
     const base = renderMode === 'shader' ? 'halftone-shader' : renderMode === 'heatmap' ? 'halftone-heatmap' : 'ascii-art-pixel';
     off.toBlob(b => dlBlob(b, base + tag + '.png'));
@@ -1688,10 +2035,16 @@ document.getElementById('export-gif').addEventListener('click', async () => {
     const phase = (f / totalFrames) * Math.PI * 2;
 
     if (renderMode === 'pixel' || renderMode === 'shader' || renderMode === 'heatmap') {
-      const fc = document.createElement('canvas');
-      if (renderMode === 'shader')       renderShader(currentSource(), { canvas: fc, scale: exportScale, forExport: true });
-      else if (renderMode === 'heatmap') renderHeatmap(currentSource(), { canvas: fc, scale: exportScale, forExport: true, phase });
-      else renderPixelGrid(currentSource(), { canvas: fc, scale: exportScale, forExport: true });
+      let fc;
+      if (fxEnabled()) {
+        // Advance grain over the GIF loop so the frames actually differ.
+        fc = exportFXCanvas(currentSource(), phase, exportScale, f * 0.13);
+      } else {
+        fc = document.createElement('canvas');
+        if (renderMode === 'shader')       renderShader(currentSource(), { canvas: fc, scale: exportScale, forExport: true });
+        else if (renderMode === 'heatmap') renderHeatmap(currentSource(), { canvas: fc, scale: exportScale, forExport: true, phase });
+        else renderPixelGrid(currentSource(), { canvas: fc, scale: exportScale, forExport: true });
+      }
       frames.push(fc);
     } else {
       const res   = renderASCII(img, phase);   // same phase, no extra ×2
@@ -1746,6 +2099,8 @@ document.getElementById('export-gif').addEventListener('click', async () => {
     gifBar.style.width = Math.round((f + 1) / totalFrames * 55) + '%';
     await new Promise(r => setTimeout(r, 0));
   }
+
+  if (fxEnabled()) render(); // restore live preview (FX export reused the display canvas)
 
   gifStat.textContent = 'Encoding GIF…';
   const gif = new GIF({
